@@ -1107,6 +1107,15 @@ function TerminKarte({ termin, anmeldung, teilnahme, onAnmelden, onEdit, onEditV
               )}
             </span>
           </div>
+          {/* Anmeldestatus schon auf der zugeklappten Karte */}
+          {(isAngemeldet || istTeilnahme || !!ausfahrtAnmeldung || angemeldetePersonen.length > 0) && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 font-medium">✓ Angemeldet</span>
+              {angemeldetePersonen.length > 0 && (
+                <span className="text-[11px] text-green-400/90 leading-snug break-words">{angemeldetePersonen.join(', ')}</span>
+              )}
+            </div>
+          )}
         </div>
         <ChevronDown size={18} className={`shrink-0 text-muted-foreground transition-transform ${offen ? 'rotate-180' : ''}`} />
       </button>
@@ -1129,19 +1138,8 @@ function TerminKarte({ termin, anmeldung, teilnahme, onAnmelden, onEdit, onEditV
             {termin._bus && <span className="text-blue-400">🚌 Bus</span>}
           </div>
 
-          {(anmeldung?.status === 'Warteliste' || isAngemeldet || istTeilnahme) && (
-            <div className="flex flex-wrap gap-2">
-              {anmeldung?.status === 'Warteliste' && (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">Warteliste</span>
-              )}
-              {(isAngemeldet || istTeilnahme) && (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-400">✓ Angemeldet</span>
-              )}
-            </div>
-          )}
-
-          {angemeldetePersonen.length > 0 && (
-            <p className="text-xs text-primary">Mit Anmeldung: {angemeldetePersonen.join(', ')}</p>
+          {anmeldung?.status === 'Warteliste' && (
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">Warteliste</span>
           )}
 
           {/* Training: Anwesenheit + Push-Abfrage für Verantwortliche */}

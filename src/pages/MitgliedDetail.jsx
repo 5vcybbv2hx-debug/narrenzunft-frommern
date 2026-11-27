@@ -164,11 +164,26 @@ export default function MitgliedDetail() {
     if (ziel && ziel !== id) navigate(`/mitglieder/${ziel}`);
   };
 
-  // Wischgeste: links = nächstes, rechts = vorheriges Mitglied (nur außerhalb des Bearbeitungsmodus)
+  // Tabs in Anzeige-Reihenfolge – Wischen wechselt die Unterpunkte
+  const tabs = [
+    { id: 'profil', label: 'Profil' }, { id: 'antrag', label: 'Antrag' },
+    { id: 'familie', label: 'Familie' }, { id: 'aktivitaet', label: 'Aktivität' },
+    { id: 'arbeitsdienste', label: 'Dienste' }, { id: 'ehrungen', label: 'Ehrungen' },
+    ...(admin ? [{ id: 'verlauf', label: 'Verlauf' }] : []),
+    ...(['admin', 'vorstand'].includes(user?.role) ? [{ id: 'dokumente', label: 'Dokumente' }] : []),
+  ];
+
+  // Wischgeste: links/rechts wechselt die Unterpunkte (Profil, Antrag, Familie …)
   const mitgliedSwipe = useSwipe({
-    onSwipeLeft: () => geheZuMitglied(1),
-    onSwipeRight: () => geheZuMitglied(-1),
-    enabled: !editing && !loading && navIndex >= 0,
+    onSwipeLeft: () => {
+      const i = tabs.findIndex(t => t.id === activeTab);
+      if (i >= 0 && i < tabs.length - 1) setActiveTab(tabs[i + 1].id);
+    },
+    onSwipeRight: () => {
+      const i = tabs.findIndex(t => t.id === activeTab);
+      if (i > 0) setActiveTab(tabs[i - 1].id);
+    },
+    enabled: !isNew && !editing && !loading,
   });
 
   useEffect(() => {
@@ -732,14 +747,8 @@ export default function MitgliedDetail() {
 
       {/* Tabs */}
       {!isNew && (
-        <div className="flex gap-1.5 overflow-x-auto pb-1 mb-4 scrollbar-hide">
-          {[
-            { id: 'profil', label: 'Profil' }, { id: 'antrag', label: 'Antrag' },
-            { id: 'familie', label: 'Familie' }, { id: 'aktivitaet', label: 'Aktivität' },
-            { id: 'arbeitsdienste', label: 'Dienste' }, { id: 'ehrungen', label: 'Ehrungen' },
-            ...(admin ? [{ id: 'verlauf', label: 'Verlauf' }] : []),
-            ...(['admin', 'vorstand'].includes(user?.role) ? [{ id: 'dokumente', label: 'Dokumente' }] : []),
-          ].map(tab => (
+        <div data-no-swipe className="flex gap-1.5 overflow-x-auto pb-1 mb-4 scrollbar-hide">
+          {tabs.map(tab => (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)}
               className={`flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 activeTab === tab.id ? 'bg-primary text-white shadow-sm' : 'bg-secondary text-muted-foreground hover:text-foreground hover:bg-border'
