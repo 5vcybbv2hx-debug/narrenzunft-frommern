@@ -1173,6 +1173,10 @@ function TerminKarte({ termin, anmeldung, teilnahme, onAnmelden, onEdit, onEditV
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">Warteliste</span>
           )}
 
+          {angemeldetePersonen.length > 0 && (
+            <p className="text-xs text-primary">Mit Anmeldung: {angemeldetePersonen.join(', ')}</p>
+          )}
+
           {/* Training: Anwesenheit + Push-Abfrage für Verantwortliche */}
           {termin.terminart === 'Training' && (
             <TrainingAnwesenheit termin={termin} myMitglied={myMitglied} />
