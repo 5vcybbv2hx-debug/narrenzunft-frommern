@@ -4,6 +4,8 @@ import { sendePush } from '../../shared/pushSenden.ts';
 import { ladeAlleMitglieder } from '../../shared/alleMitglieder.ts';
 import { emailSchluessel } from '../../shared/emailSchluessel.ts';
 
+// Redeploy 28.11.2026: Import-Fix (e97a9a7) erneut ausrollen.
+
 // Einziger Empfänger der Erst-Login-Benachrichtigung (Nur-Pierre-Regel):
 // Pierre Hugendubel (Vorstand). Er will bei jedem ERSTEN Login eines eingeladenen
 // Mitglieds Name, ID und den Verknüpfungs-Status sehen — auch (und gerade) wenn
