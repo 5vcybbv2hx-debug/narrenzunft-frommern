@@ -1169,8 +1169,15 @@ function TerminKarte({ termin, anmeldung, teilnahme, onAnmelden, onEdit, onEditV
             {termin._bus && <span className="text-blue-400">🚌 Bus</span>}
           </div>
 
-          {anmeldung?.status === 'Warteliste' && (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">Warteliste</span>
+          {(anmeldung?.status === 'Warteliste' || isAngemeldet || istTeilnahme) && (
+            <div className="flex flex-wrap gap-2">
+              {anmeldung?.status === 'Warteliste' && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">Warteliste</span>
+              )}
+              {(isAngemeldet || istTeilnahme) && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-400">✓ Angemeldet</span>
+              )}
+            </div>
           )}
 
           {angemeldetePersonen.length > 0 && (

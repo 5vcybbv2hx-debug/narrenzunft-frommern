@@ -164,27 +164,6 @@ export default function MitgliedDetail() {
     if (ziel && ziel !== id) navigate(`/mitglieder/${ziel}`);
   };
 
-  // Tabs in Anzeige-Reihenfolge – Wischen wechselt die Unterpunkte
-  const tabs = [
-    { id: 'profil', label: 'Profil' }, { id: 'antrag', label: 'Antrag' },
-    { id: 'familie', label: 'Familie' }, { id: 'aktivitaet', label: 'Aktivität' },
-    { id: 'arbeitsdienste', label: 'Dienste' }, { id: 'ehrungen', label: 'Ehrungen' },
-    ...(admin ? [{ id: 'verlauf', label: 'Verlauf' }] : []),
-    ...(['admin', 'vorstand'].includes(user?.role) ? [{ id: 'dokumente', label: 'Dokumente' }] : []),
-  ];
-
-  // Wischgeste: links/rechts wechselt die Unterpunkte (Profil, Antrag, Familie …)
-  const mitgliedSwipe = useSwipe({
-    onSwipeLeft: () => {
-      const i = tabs.findIndex(t => t.id === activeTab);
-      if (i >= 0 && i < tabs.length - 1) setActiveTab(tabs[i + 1].id);
-    },
-    onSwipeRight: () => {
-      const i = tabs.findIndex(t => t.id === activeTab);
-      if (i > 0) setActiveTab(tabs[i - 1].id);
-    },
-    enabled: !isNew && !editing && !loading,
-  });
 
   useEffect(() => {
     if (!mitglied?.id || !zeigeSplatSektion || splatHistorieGeladen) return;
@@ -198,6 +177,24 @@ export default function MitgliedDetail() {
   const [inviting, setInviting] = useState(false);
   const [inviteSent, setInviteSent] = useState(false);
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'profil');
+
+  // Wischgeste: links = nächster, rechts = vorheriger Unterpunkt (Profil, Antrag, Familie ...).
+  // Das Wechseln zum nächsten/vorherigen Mitglied läuft nur noch über die Pfeile oben,
+  // damit ein Wisch im Profil nicht versehentlich ein anderes Mitglied öffnet (Rückmeldung Flo 26.11.).
+  const tabIds = ['profil', 'antrag', 'familie', 'aktivitaet', 'arbeitsdienste', 'ehrungen',
+    ...(isAdmin(user) ? ['verlauf'] : []),
+    ...(['admin', 'vorstand'].includes(user?.role) ? ['dokumente'] : []),
+  ];
+  const geheZuTab = (delta) => {
+    const i = tabIds.indexOf(activeTab);
+    const ziel = tabIds[i + delta];
+    if (i >= 0 && ziel) setActiveTab(ziel);
+  };
+  const mitgliedSwipe = useSwipe({
+    onSwipeLeft: () => geheZuTab(1),
+    onSwipeRight: () => geheZuTab(-1),
+    enabled: !editing && !loading,
+  });
   const [istKindVonMir, setIstKindVonMir] = useState(false);
   // Spartenleiter/Verantwortliche dürfen Profile ihrer eigenen Gruppe pflegen.
   const [istGruppenVerantwortlicherVon, setIstGruppenVerantwortlicherVon] = useState(false);
@@ -748,7 +745,13 @@ export default function MitgliedDetail() {
       {/* Tabs */}
       {!isNew && (
         <div data-no-swipe className="flex gap-1.5 overflow-x-auto pb-1 mb-4 scrollbar-hide">
-          {tabs.map(tab => (
+          {[
+            { id: 'profil', label: 'Profil' }, { id: 'antrag', label: 'Antrag' },
+            { id: 'familie', label: 'Familie' }, { id: 'aktivitaet', label: 'Aktivität' },
+            { id: 'arbeitsdienste', label: 'Dienste' }, { id: 'ehrungen', label: 'Ehrungen' },
+            ...(admin ? [{ id: 'verlauf', label: 'Verlauf' }] : []),
+            ...(['admin', 'vorstand'].includes(user?.role) ? [{ id: 'dokumente', label: 'Dokumente' }] : []),
+          ].map(tab => (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)}
               className={`flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 activeTab === tab.id ? 'bg-primary text-white shadow-sm' : 'bg-secondary text-muted-foreground hover:text-foreground hover:bg-border'
