@@ -14,6 +14,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
  * Body: { teil?: 'A' | 'B' | 'C1' | 'C2' | 'C3' | 'alle' }
  * Ohne teil kommt nur die Zusammenfassung (Zaehler) zurueck.
  */
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
