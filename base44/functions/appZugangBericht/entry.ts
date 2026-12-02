@@ -143,7 +143,13 @@ Deno.serve(async (req) => {
       return Response.json({ erfolg: true, zusammenfassung, A, B, C1, C2, C3 });
     }
     if (!teile[teil]) return Response.json({ error: 'Unbekannter Teil' }, { status: 400 });
-    return Response.json({ erfolg: true, teil, anzahl: teile[teil].length, liste: teile[teil] });
+    const gesamt = teile[teil].length;
+    const von = Math.max(0, Number(body.von) || 0);
+    const bis = body.bis === undefined ? gesamt : Math.min(gesamt, Number(body.bis));
+    return Response.json({
+      erfolg: true, teil, anzahl: gesamt, von, bis,
+      liste: teile[teil].slice(von, bis),
+    });
 
   } catch (error) {
     return Response.json({ error: error.message || 'Unbekannter Fehler' }, { status: 500 });
