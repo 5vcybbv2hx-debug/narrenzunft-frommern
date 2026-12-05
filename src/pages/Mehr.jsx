@@ -4,7 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { getRollenLabel } from '@/lib/roles';
 import { NAV_SECTIONS, canSeeItem, canSeeSection } from '@/components/Layout';
 import SecureSearch from '@/components/SecureSearch';
-import { ChevronRight, LogOut, Shield } from 'lucide-react';
+import { Activity, ChevronRight, LogOut, Shield } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 
 export default function Mehr() {
@@ -92,6 +92,21 @@ export default function Mehr() {
           <Shield size={15} className="text-primary shrink-0" />
           <p className="text-xs text-muted-foreground">Du siehst zusätzliche Verwaltungsbereiche für deine Rolle.</p>
         </div>
+      )}
+
+      {/* Controlling: Reibungs-Log (bewusst nicht in der Hauptnavigation) */}
+      {istFuehrung && (
+        <Link to="/reibung"
+          className="flex items-center gap-3 bg-card border border-border rounded-xl p-4 mb-4 active:scale-[0.99] transition-all hover:border-primary/30">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center shrink-0">
+            <Activity size={18} className="text-primary" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-foreground">Reibung</p>
+            <p className="text-xs text-muted-foreground">Wo Abläufe zu viele Klicks brauchen</p>
+          </div>
+          <ChevronRight size={16} className="text-muted-foreground shrink-0" />
+        </Link>
       )}
 
       {/* Abmelden */}

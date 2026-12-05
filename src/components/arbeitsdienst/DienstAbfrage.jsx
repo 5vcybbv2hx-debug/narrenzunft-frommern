@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { HelpCircle, BellRing, Users, UserPlus, CalendarClock, Trash2 } from 'lucide-react';
+import { startFlow } from '@/lib/frictionLog';
 
 /**
  * Arbeitsdienst-Abfrage mit Frist.
@@ -19,6 +20,9 @@ export default function DienstAbfrage({ dienst, kannVerwalten, mitglieder, myMit
   const [busy, setBusy] = useState(false);
   const [pushSendet, setPushSendet] = useState(false);
   const [frist, setFrist] = useState('');
+  // Reibungs-Log: Ablauf "Arbeitsdienst-Antwort"
+  const flowRef = useRef(null);
+  useEffect(() => () => { flowRef.current?.abandon(); flowRef.current = null; }, []);
 
   const fristOffen = !!dienst.abfrage_frist && heute() <= dienst.abfrage_frist;
 
@@ -37,6 +41,8 @@ export default function DienstAbfrage({ dienst, kannVerwalten, mitglieder, myMit
   const meineAntwort = myMitglied ? antworten.find(a => a.mitglied_id === myMitglied.id) : null;
 
   const antwortenAls = async (wert) => {
+    if (!flowRef.current) flowRef.current = startFlow('arbeitsdienst-antwort');
+    flowRef.current.click();
     setBusy(true);
     try {
       if (meineAntwort) {
@@ -47,8 +53,12 @@ export default function DienstAbfrage({ dienst, kannVerwalten, mitglieder, myMit
         });
       }
       await laden();
+      flowRef.current?.finish('done');
+      flowRef.current = null;
       toast.success(`Antwort gespeichert: ${wert}`);
     } catch (e) {
+      flowRef.current?.error('save');
+      flowRef.current = null;
       toast.error(e.message || 'Antwort konnte nicht gespeichert werden.');
     } finally { setBusy(false); }
   };

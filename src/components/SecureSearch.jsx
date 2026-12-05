@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
 import { Search, Loader2, Users, Shirt, Briefcase, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { isAdmin } from '@/lib/roles';
 import { fmtDatum } from '@/lib/datum';
+import { startFlow } from '@/lib/frictionLog';
 
 export default function SecureSearch({ initialQuery = '' }) {
   const { user } = useAuth();
@@ -14,6 +15,16 @@ export default function SecureSearch({ initialQuery = '' }) {
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(null);
+
+  // Reibungs-Log: Suche ab 2 Zeichen, Abschluss beim Öffnen eines Treffers
+  const flowRef = useRef(null);
+  useEffect(() => () => { flowRef.current?.abandon(); flowRef.current = null; }, []);
+  const flowBeenden = () => {
+    if (!flowRef.current) return;
+    flowRef.current.click();
+    flowRef.current.finish('done');
+    flowRef.current = null;
+  };
 
   useEffect(() => {
     if (query.length < 2) {
@@ -43,6 +54,8 @@ export default function SecureSearch({ initialQuery = '' }) {
       setOpen(true);
     } catch (err) {
       setError('Suche fehlgeschlagen');
+      flowRef.current?.error('search');
+      flowRef.current = null;
       console.error(err);
     }
     setLoading(false);
@@ -59,7 +72,11 @@ export default function SecureSearch({ initialQuery = '' }) {
           type="text"
           placeholder="Suche (min. 2 Zeichen)..."
           value={query}
-          onChange={e => setQuery(e.target.value)}
+          onChange={e => {
+            const wert = e.target.value;
+            if (wert.trim().length >= 2 && !flowRef.current) flowRef.current = startFlow('mitgliedssuche');
+            setQuery(wert);
+          }}
           onFocus={() => total > 0 && setOpen(true)}
           className="w-full pl-8 pr-8 py-2.5 min-h-[44px] rounded-lg bg-secondary border border-border text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
         />
@@ -88,7 +105,7 @@ export default function SecureSearch({ initialQuery = '' }) {
                 <Link
                   key={m.id}
                   to={`/mitglieder/${m.id}`}
-                  onClick={() => setOpen(false)}
+                  onClick={() => { flowBeenden(); setOpen(false); }}
                   className="flex items-center gap-3 px-3 py-3 min-h-[44px] hover:bg-secondary active:bg-secondary transition-colors text-left border-b border-border last:border-0"
                 >
                   <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs shrink-0">
@@ -113,7 +130,7 @@ export default function SecureSearch({ initialQuery = '' }) {
                 <Link
                   key={h.id}
                   to={`/haes/${h.id}`}
-                  onClick={() => setOpen(false)}
+                  onClick={() => { flowBeenden(); setOpen(false); }}
                   className="flex items-center gap-3 px-3 py-3 min-h-[44px] hover:bg-secondary active:bg-secondary transition-colors text-left border-b border-border last:border-0"
                 >
                   <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center text-accent font-bold text-xs shrink-0">
@@ -138,7 +155,7 @@ export default function SecureSearch({ initialQuery = '' }) {
                 <Link
                   key={d.id}
                   to="/arbeitsdienste"
-                  onClick={() => setOpen(false)}
+                  onClick={() => { flowBeenden(); setOpen(false); }}
                   className="flex items-center gap-3 px-3 py-3 min-h-[44px] hover:bg-secondary active:bg-secondary transition-colors text-left border-b border-border last:border-0"
                 >
                   <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 font-bold text-xs shrink-0">

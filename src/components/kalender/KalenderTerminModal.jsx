@@ -1,13 +1,14 @@
 import { erstelleNachbesprechungsTops } from '@/lib/nachbereitung';
 import DateSelect from '../ui/DateSelect';
 import TimeSelect from '../ui/TimeSelect';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { X, Save, Trash2 } from 'lucide-react';
 import MobileSelect from '@/components/MobileSelect';
 import toast from 'react-hot-toast';
 import { confirmDialog } from '@/components/ui/ConfirmProvider';
 import BottomModal from '@/components/ui/BottomModal';
+import { startFlow } from '@/lib/frictionLog';
 
 const TERMINARTEN = ['Umzug','Abendveranstaltung','Arbeitsdienst','Ausschusssitzung','Vorstandssitzung','Jugendtermin','Training','Gruppen-Termin','Intern','Sonstiges'];
 const SICHTBARKEITEN = [
@@ -36,10 +37,18 @@ export default function KalenderTerminModal({ termin, onClose, onSaved }) {
     base44.entities.Haesgruppe.list('name', 100).then(setHaesgruppen).catch((e) => { console.error('Load error:', e); });
   }, []);
 
+  // Reibungs-Log: Ablauf Termin anlegen/bearbeiten, Abbruch beim Schließen ohne Speichern
+  const flowRef = useRef(null);
+  useEffect(() => {
+    flowRef.current = startFlow(isNew ? 'termin-anlegen' : 'termin-bearbeiten');
+    return () => { flowRef.current?.abandon(); flowRef.current = null; };
+  }, [isNew]);
+
   const set = (field, value) => setForm(p => ({ ...p, [field]: value }));
 
   const handleSave = async () => {
     if (!form.titel || !form.datum) return;
+    flowRef.current?.click();
     setSaving(true);
     try {
       // Zahlenfelder vor dem Speichern säubern: Ein leerer String im Zahlenfeld
@@ -79,8 +88,12 @@ export default function KalenderTerminModal({ termin, onClose, onSaved }) {
           }).catch(e => console.warn('Termin-Push übersprungen:', e));
         }
       }
+      flowRef.current?.finish('done');
+      flowRef.current = null;
       onSaved();
     } catch (e) {
+      flowRef.current?.error('save');
+      flowRef.current = null;
       console.error('Termin speichern:', e);
       const grund = e?.response?.data?.message || e?.response?.data?.detail || e?.message || 'Unbekannter Fehler';
       toast.error('Termin konnte nicht gespeichert werden: ' + String(grund).slice(0, 160));

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import DateSelect from '../components/ui/DateSelect';
 import { useParams, useNavigate, useLocation, Link, useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -29,6 +29,7 @@ import MitgliedDokumente from '@/components/mitglied/MitgliedDokumente';
 import { SelbstpflegeAntrag } from '@/components/mitglied/Aenderungsantraege';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/ConfirmProvider';
+import { startFlow } from '@/lib/frictionLog';
 import MobileSelect from '@/components/MobileSelect';
 import BottomModal from '@/components/ui/BottomModal';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
@@ -129,6 +130,9 @@ export default function MitgliedDetail() {
   const [editing, setEditing] = useState(isNew);
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
+  // Reibungs-Log: Ablauf "Mitglied bearbeiten" (Start beim Bearbeiten, Ende beim Speichern)
+  const bearbeitenFlow = useRef(null);
+  useEffect(() => () => { bearbeitenFlow.current?.abandon(); bearbeitenFlow.current = null; }, []);
   const [accessDenied, setAccessDenied] = useState(false);
   const [haes, setHaes] = useState([]);
   const [ehrungen, setEhrungen] = useState([]);
@@ -435,8 +439,12 @@ export default function MitgliedDetail() {
         }
         setEditing(false);
       }
+      bearbeitenFlow.current?.finish('done');
+      bearbeitenFlow.current = null;
     } catch (e) {
       console.error('Speichern:', e);
+      bearbeitenFlow.current?.error('save');
+      bearbeitenFlow.current = null;
       setError('Speichern fehlgeschlagen.');
       toast.error('Speichern fehlgeschlagen.');
     }
@@ -646,14 +654,14 @@ export default function MitgliedDetail() {
           {!isNew && <p className="text-xs text-muted-foreground">{mitglied.mitgliedsnummer ? `#${mitglied.mitgliedsnummer} · ` : ''}{mitglied.user_id ? 'App-Zugang vorhanden' : 'Kein verknüpfter App-Zugang'}{mitglied.familie_id ? ' · Familie zugeordnet' : ''}</p>}
         </div>
         {(admin || istKindVonMir || istGruppenVerantwortlicherVon) && !editing && (
-          <button onClick={() => setEditing(true)}
+          <button onClick={() => { bearbeitenFlow.current = startFlow('mitglied-bearbeiten'); setEditing(true); }}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-red-700 transition-colors">
             <Edit size={14} /> Bearbeiten
           </button>
         )}
         {(admin || istKindVonMir || istGruppenVerantwortlicherVon) && editing && (
           <div className="flex gap-2">
-            <button onClick={() => { setEditing(false); if (isNew) navigate(-1); }}
+            <button onClick={() => { bearbeitenFlow.current?.abandon(); bearbeitenFlow.current = null; setEditing(false); if (isNew) navigate(-1); }}
               className="p-2 rounded-lg bg-secondary text-muted-foreground hover:text-foreground transition-colors">
               <X size={18} />
             </button>

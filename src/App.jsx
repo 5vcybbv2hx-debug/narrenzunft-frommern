@@ -55,6 +55,7 @@ import Mitgliedsantraege from './pages/Mitgliedsantraege';
 import HaesAbgleich from './pages/HaesAbgleich';
 import Dokumente from './pages/Dokumente';
 import Aufsichtsliste from './pages/Aufsichtsliste';
+import Reibung from './pages/Reibung';
 
 
 const AuthenticatedApp = () => {
@@ -167,6 +168,9 @@ const AuthenticatedApp = () => {
         } />
         <Route path="/berechtigungen" element={
           <Guard roles={ROLLEN_VORSTAND}><Berechtigungen /></Guard>
+        } />
+        <Route path="/reibung" element={
+          <Guard roles={ROLLEN_VORSTAND}><Reibung /></Guard>
         } />
         <Route path="/haes-abgleich" element={
           <Guard roles={ROLLEN_VORSTAND}><HaesAbgleich /></Guard>

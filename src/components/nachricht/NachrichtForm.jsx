@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Send, Loader2, Check, X } from 'lucide-react';
 import MobileSelect from '@/components/MobileSelect';
+import { startFlow } from '@/lib/frictionLog';
 
 export default function NachrichtForm({ absenderId, onSent, onClose }) {
   const [empfaenger, setEmpfaenger] = useState([]);
@@ -9,6 +10,13 @@ export default function NachrichtForm({ absenderId, onSent, onClose }) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState(null);
+
+  // Reibungs-Log: Ablauf "Nachricht senden"
+  const flowRef = useRef(null);
+  useEffect(() => {
+    flowRef.current = startFlow('nachricht-senden');
+    return () => { flowRef.current?.abandon(); flowRef.current = null; };
+  }, []);
 
   useEffect(() => {
     // Nur Funktionäre laden – jede Rolle einzeln filtern und zusammenführen
@@ -26,6 +34,7 @@ export default function NachrichtForm({ absenderId, onSent, onClose }) {
 
   const handleSend = async () => {
     if (!form.empfaenger_mitglied_id || !form.betreff || !form.inhalt) return;
+    flowRef.current?.click();
     setSending(true);
     setError(null);
     try {
@@ -43,11 +52,15 @@ export default function NachrichtForm({ absenderId, onSent, onClose }) {
       });
 
       setSent(true);
+      flowRef.current?.finish('done');
+      flowRef.current = null;
       setTimeout(() => {
         onSent?.();
         onClose?.();
       }, 1500);
     } catch (e) {
+      flowRef.current?.error('save');
+      flowRef.current = null;
       setError(e?.response?.data?.error || e.message || 'Fehler beim Senden');
     }
     setSending(false);

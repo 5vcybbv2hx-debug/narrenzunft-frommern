@@ -1,0 +1,81 @@
+{
+  "name": "FrictionEvent",
+  "type": "object",
+  "properties": {
+    "flow": {
+      "type": "string",
+      "description": "Name des Ablaufs, z. B. 'mitglied-bearbeiten'"
+    },
+    "step": {
+      "type": "string",
+      "description": "Optionaler Teilschritt"
+    },
+    "role": {
+      "type": "string",
+      "description": "Nur die App-Rolle (kein Name, keine user_id)"
+    },
+    "duration_ms": {
+      "type": "number",
+      "description": "Dauer des Ablaufs in Millisekunden"
+    },
+    "clicks": {
+      "type": "number",
+      "description": "Anzahl Klicks im Ablauf"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "done",
+        "abandoned",
+        "error"
+      ],
+      "default": "done"
+    },
+    "error_kind": {
+      "type": "string",
+      "description": "Art des Fehlers, z. B. validation/auth/timeout"
+    },
+    "route": {
+      "type": "string",
+      "description": "Pfad beim Start des Ablaufs"
+    }
+  },
+  "required": [
+    "flow",
+    "outcome"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "vorstand"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "stellv_vorstand"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
