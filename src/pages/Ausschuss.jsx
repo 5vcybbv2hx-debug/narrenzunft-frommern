@@ -91,6 +91,7 @@ export default function Ausschuss() {
   const [showAufgabeModal, setShowAufgabeModal] = useState(false);
   const [showBeschlussModal, setShowBeschlussModal] = useState(false);
   const [showSitzungModal, setShowSitzungModal] = useState(false);
+  const [zeigeAlleVergangenen, setZeigeAlleVergangenen] = useState(false);
   const [showAbstimmungModal, setShowAbstimmungModal] = useState(false);
   const [editAbstimmung, setEditAbstimmung] = useState(null);
   const [editAufgabe, setEditAufgabe] = useState(null);
@@ -183,7 +184,13 @@ export default function Ausschuss() {
 
   const today = format(new Date(), 'yyyy-MM-dd');
   const kommendeSitzungen = termine.filter(t => t.datum >= today).slice(0, 5);
-  const vergangeneSitzungen = termine.filter(t => t.datum < today).slice().reverse().slice(0, 10);
+  const alleVergangenen = termine.filter(t => t.datum < today).slice().reverse();
+  const vergangeneSitzungen = alleVergangenen.slice(0, zeigeAlleVergangenen ? alleVergangenen.length : 10);
+  // Fuer Auswahllisten (z. B. TOP verschieben) immer ALLE Sitzungen anbieten,
+  // sonst sind aeltere Sitzungen nicht waehlbar und wirken wie 'nicht angelegt'.
+  const alleSitzungenOptionen = [...termine]
+    .sort((a, b) => (b.datum || '').localeCompare(a.datum || ''))
+    .map(t => ({ label: `${t.titel} (${format(new Date(t.datum), 'dd.MM.yyyy', { locale: de })})`, value: t.id }));
   const naechsteSitzung = kommendeSitzungen[0] || vergangeneSitzungen[0] || null;
 
   const offeneAufgaben = aufgaben.filter(a => a.status !== 'Erledigt' && a.status !== 'Abgebrochen');
@@ -310,6 +317,14 @@ export default function Ausschuss() {
                   <SitzungsKarte key={t.id} termin={t} aufgaben={aufgaben.filter(a => a.termin_id === t.id)} vergangen hatProtokoll={protokolle.some(pr => pr.termin_id === t.id)} />
                 ))}
               </div>
+              {alleVergangenen.length > 10 && (
+                <button onClick={() => setZeigeAlleVergangenen(v => !v)}
+                  className="mt-3 w-full py-2.5 rounded-lg bg-secondary text-sm font-medium text-foreground hover:bg-border transition-colors">
+                  {zeigeAlleVergangenen
+                    ? 'Weniger anzeigen'
+                    : `Alle ${alleVergangenen.length} vergangenen Sitzungen anzeigen`}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -488,11 +503,7 @@ export default function Ausschuss() {
                 <MobileSelect
                   value={topVerschieben.termin_id}
                   onChange={v => setTopVerschieben(p => ({ ...p, termin_id: v }))}
-                  options={[
-                    ...kommendeSitzungen.map(t => ({ label: `${t.titel} (${format(new Date(t.datum), 'dd.MM.yyyy', { locale: de })})`, value: t.id })),
-                    ...(vergangeneSitzungen.length > 0 ? [{ label: '── Vergangene ──', value: '' }].map(o => o) : []),
-                    ...vergangeneSitzungen.map(t => ({ label: `${t.titel} (${format(new Date(t.datum), 'dd.MM.yyyy', { locale: de })})`, value: t.id })),
-                  ]}
+                  options={alleSitzungenOptionen}
                   className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-sm text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
