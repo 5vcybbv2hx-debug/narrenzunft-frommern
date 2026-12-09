@@ -162,7 +162,7 @@ export default function SitzungDetail() {
       <div className={`flex items-center gap-3 px-4 py-3 rounded-xl mb-4 border ${anwesend >= quorum ? 'bg-green-500/10 border-green-500/20' : 'bg-yellow-500/10 border-yellow-500/20'}`}>
         <Users size={16} className={anwesend >= quorum ? 'text-green-400' : 'text-yellow-400'} />
         <p className="text-sm font-medium text-foreground">
-          {anwesend} von {ausschussMitglieder.length} Mitgliedern anwesend
+          {anwesend} von {stimmberechtigte} Mitgliedern anwesend
           {quorum > 0 && ` · Quorum: ${quorum}`}
         </p>
         {anwesend >= quorum && quorum > 0 && (
@@ -883,7 +883,7 @@ function AbstimmungenTab({ terminId, abstimmungen, setAbstimmungen, ausschussMit
                 const fortschritt = tops.length > 0 ? Math.round((tops.filter(t => t.status !== 'Offen').length / tops.length) * 100) : 0;
 
                 const anwesend = 0; // vereinfacht im Live-Modus
-                const quorum = ausschussMitglieder.length > 0 ? Math.ceil(ausschussMitglieder.length / 2) : 0;
+                const quorum = stimmberechtigte > 0 ? Math.ceil(stimmberechtigte / 2) : 0;
 
                 const topAbs = aktiverTop ? abstimmungen.filter(a => a.top_id === aktiverTop.id) : [];
 
@@ -936,7 +936,7 @@ function AbstimmungenTab({ terminId, abstimmungen, setAbstimmungen, ausschussMit
                 <Zap size={16} className="text-primary" />
                 <span className="font-oswald uppercase tracking-wide text-foreground">Live-Modus</span>
                 </div>
-                <div className="text-xs text-muted-foreground">{anwesend}/{ausschussMitglieder.length} anwesend · Quorum {quorum}</div>
+                <div className="text-xs text-muted-foreground">{anwesend}/{stimmberechtigte} anwesend · Quorum {quorum}</div>
                 </div>
                 <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground">Fortschritt</span>
