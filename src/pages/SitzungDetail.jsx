@@ -190,7 +190,7 @@ export default function SitzungDetail() {
 
       {/* Live-Modus Ansicht */}
       {liveModus && isAdmin && (
-        <LiveModus termin={termin} tops={tops} abstimmungen={abstimmungen} stimmen={stimmen} ausschussMitglieder={ausschussMitglieder} getMitgliedName={getMitgliedName} isAdmin={isAdmin} onAenderung={loadData} />
+        <LiveModus termin={termin} tops={tops} abstimmungen={abstimmungen} stimmen={stimmen} ausschussMitglieder={ausschussMitglieder} stimmberechtigte={stimmberechtigte} getMitgliedName={getMitgliedName} isAdmin={isAdmin} onAenderung={loadData} />
       )}
 
       {/* Tabs */}
@@ -875,7 +875,7 @@ function AbstimmungenTab({ terminId, abstimmungen, setAbstimmungen, ausschussMit
                 }
 
                 // ─── Live-Modus ────────────────────────────────────────────────────
-                function LiveModus({ termin, tops, abstimmungen, stimmen, ausschussMitglieder, getMitgliedName, isAdmin, onAenderung }) {
+                function LiveModus({ termin, tops, abstimmungen, stimmen, ausschussMitglieder, stimmberechtigte, getMitgliedName, isAdmin, onAenderung }) {
                 const [idx, setIdx] = useState(0);
                 const [busy, setBusy] = useState(null);
                 const aktiverTop = tops[idx];
