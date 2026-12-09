@@ -179,12 +179,12 @@ export default function Kalender({ nur = 'alle' }) {
       if (myM) {
         // Welle B parallel: alle eigenen Abhängigkeiten in einem Schwung
         const [anm, teilnahmen, direkt, umgekehrt, eigeneAusAnm, alleAusAnm] = await Promise.all([
-          base44.entities.KalenderAnmeldung.filter({ mitglied_id: myM.id }),
-          base44.entities.Teilnahme.filter({ mitglied_id: myM.id }),
+          base44.entities.KalenderAnmeldung.filter({ mitglied_id: myM.id }, '-created_date', 500),
+          base44.entities.Teilnahme.filter({ mitglied_id: myM.id }, '-created_date', 500),
           base44.entities.Verwandtschaft.filter({ mitglied_id: myM.id }),
           base44.entities.Verwandtschaft.filter({ verwandter_id: myM.id }),
-          base44.entities.AusfahrtAnmeldung.filter({ mitglied_id: myM.id }),
-          admin ? base44.entities.AusfahrtAnmeldung.filter({}) : Promise.resolve(null),
+          base44.entities.AusfahrtAnmeldung.filter({ mitglied_id: myM.id }, '-created_date', 500),
+          admin ? base44.entities.AusfahrtAnmeldung.filter({}, '-created_date', 2000) : Promise.resolve(null),
         ]);
         setAnmeldungen(anm);
         setMeineTeilnahmen(teilnahmen || []);
@@ -198,9 +198,9 @@ export default function Kalender({ nur = 'alle' }) {
             const familienDaten = await Promise.all(ids.map(async id => {
               const [mitglied, kalAnm, teil, ausAnm] = await Promise.all([
                 base44.entities.Mitglied.filter({ id }),
-                base44.entities.KalenderAnmeldung.filter({ mitglied_id: id }),
-                base44.entities.Teilnahme.filter({ mitglied_id: id }),
-                base44.entities.AusfahrtAnmeldung.filter({ mitglied_id: id }),
+                base44.entities.KalenderAnmeldung.filter({ mitglied_id: id }, '-created_date', 500),
+                base44.entities.Teilnahme.filter({ mitglied_id: id }, '-created_date', 500),
+                base44.entities.AusfahrtAnmeldung.filter({ mitglied_id: id }, '-created_date', 500),
               ]);
               return { mitglied: mitglied?.[0], kalAnm, teil, ausAnm };
             }));
@@ -218,7 +218,7 @@ export default function Kalender({ nur = 'alle' }) {
 
       else if (admin) {
         // Admin ohne eigenes Mitgliederprofil: alle Ausfahrt-Anmeldungen (für Zähler)
-        const allAnm = await base44.entities.AusfahrtAnmeldung.filter({});
+        const allAnm = await base44.entities.AusfahrtAnmeldung.filter({}, '-created_date', 2000);
         setAusfahrtAnmeldungen(allAnm || []);
       } else {
         setAusfahrtAnmeldungen([]);
@@ -386,6 +386,29 @@ export default function Kalender({ nur = 'alle' }) {
   };
 
   // === Ausfahrt-Anmeldung ===
+  /** Eigene Ausfahrt-Anmeldungen (und die der Familie) neu laden.
+   *  Frueher wurde hier filter({}) benutzt: das liefert nur die ersten Datensaetze
+   *  der ganzen Tabelle, die eigene Anmeldung fiel heraus und das gruene Haekchen
+   *  verschwand nach dem Anmelden (Rueckmeldung 09.12.2026). */
+  const ladeEigeneAusfahrtAnmeldungen = async () => {
+    if (!myMitglied) return;
+    const eigene = await base44.entities.AusfahrtAnmeldung.filter(
+      { mitglied_id: myMitglied.id }, '-created_date', 500
+    );
+    const alle = admin
+      ? await base44.entities.AusfahrtAnmeldung.filter({}, '-created_date', 2000)
+      : null;
+    setAusfahrtAnmeldungen(admin ? (alle || []) : (eigene || []));
+
+    const familienIds = (familienMitglieder || []).map(m => m.id).filter(Boolean);
+    if (familienIds.length) {
+      const famAnm = await Promise.all(familienIds.map(id =>
+        base44.entities.AusfahrtAnmeldung.filter({ mitglied_id: id }, '-created_date', 500)
+      ));
+      setFamilienAusfahrtAnmeldungen(famAnm.flat().filter(Boolean));
+    }
+  };
+
   const handleAusfahrtRegister = async (ausfahrtId, transport = 'Bus', personen = null) => {
     if (!myMitglied) return;
     // Ohne Auswahl: wie bisher nur ich selbst.
@@ -424,8 +447,7 @@ export default function Kalender({ nur = 'alle' }) {
         toast.info('Die Auswahl war bereits angemeldet.');
       }
 
-      const updated = await base44.entities.AusfahrtAnmeldung.filter({});
-      setAusfahrtAnmeldungen(updated || []);
+      await ladeEigeneAusfahrtAnmeldungen();
     } catch (e) {
       console.error('Anmeldung fehlgeschlagen:', e);
       toast.error('Bei der Anmeldung ist ein Fehler aufgetreten.');
@@ -443,8 +465,7 @@ export default function Kalender({ nur = 'alle' }) {
         status: 'Abgemeldet',
         abgemeldet_am: todayStr,
       });
-      const updated = await base44.entities.AusfahrtAnmeldung.filter({});
-      setAusfahrtAnmeldungen(updated || []);
+      await ladeEigeneAusfahrtAnmeldungen();
     } catch (e) {
       console.error('Abmeldung fehlgeschlagen:', e);
       toast.error('Bei der Abmeldung ist ein Fehler aufgetreten.');
