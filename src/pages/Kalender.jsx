@@ -230,20 +230,6 @@ export default function Kalender({ nur = 'alle' }) {
     setLoading(false);
   };
 
-  // Nach An-/Abmelden nur die eigenen (und Familien-)Anmeldungen nachladen.
-  // Vorher wurde mit filter({}) die ganze Tabelle geholt – ohne Limit, wodurch
-  // die eigene Anmeldung aus dem Zustand fallen konnte und das grüne Häkchen fehlte.
-  const ladeEigeneAusfahrtAnmeldungen = async () => {
-    const ids = [myMitglied?.id, ...familienMitglieder.map(m => m.id)].filter(Boolean);
-    const eigene = ids.length
-      ? (await Promise.all(ids.map(id => base44.entities.AusfahrtAnmeldung.filter({ mitglied_id: id })))).flat()
-      : [];
-    setAusfahrtAnmeldungen(prev => [
-      ...(prev || []).filter(a => !ids.includes(a.mitglied_id)),
-      ...eigene,
-    ]);
-  };
-
   const angemeldetePersonen = (termin, umfang = terminUmfang) => {
     const erlaubteIds = new Set([myMitglied?.id, ...(umfang === 'familie' ? familienMitglieder.map(m => m.id) : [])].filter(Boolean));
     if (!erlaubteIds.size) return [];
