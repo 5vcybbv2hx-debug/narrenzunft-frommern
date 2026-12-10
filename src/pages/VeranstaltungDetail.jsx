@@ -15,6 +15,8 @@ import PlanungTab from '@/components/veranstaltung/PlanungTab';
 import NachbereitungTab from '@/components/veranstaltung/NachbereitungTab';
 import InventarTab from '@/components/veranstaltung/InventarTab';
 import { istVeranstaltungAnmeldungOffen, veranstaltungAnmeldeText } from '@/lib/veranstaltungAnmeldung';
+import { familienIdsAusVerwandtschaft } from '@/lib/kalenderMeineTermine';
+import { istU18 } from '@/lib/u18Begleitung';
 import AdresseAutocomplete from '@/components/AdresseAutocomplete';
 import { VeranstaltungsDetailsForm, VeranstaltungsDetailsView } from '@/components/veranstaltung/VeranstaltungsDetails';
 import { format } from 'date-fns';
@@ -50,6 +52,9 @@ export default function VeranstaltungDetail() {
   const [meineTeilnahme, setMeineTeilnahme] = useState(null);
   const [searchMember, setSearchMember] = useState('');
   const [myMitglied, setMyMitglied] = useState(null);
+  // Familienanmeldung (Vorgabe Pierre 10.12.): man meldet die ganze Familie mit an.
+  const [familie, setFamilie] = useState([]);
+  const [auswahl, setAuswahl] = useState([]);
   const ORG_TABS = ['arbeitsdienste', 'dokumente', 'planung', 'nachbereitung'];
   const initialTab = searchParams.get('tab') || 'info';
   const [activeTab, setActiveTab] = useState(ORG_TABS.includes(initialTab) ? 'organisation' : (initialTab === 'check-in' ? 'teilnahmen' : initialTab));
@@ -81,6 +86,24 @@ export default function VeranstaltungDetail() {
         setMyMitglied(myM[0]);
         const mine = t.find(t => t.mitglied_id === myM[0].id);
         setMeineTeilnahme(mine || null);
+
+        // Familie ersten Grades beidseitig laden (Kind, Elternteil, Partner).
+        try {
+          const [direkt, umgekehrt] = await Promise.all([
+            base44.entities.Verwandtschaft.filter({ mitglied_id: myM[0].id }),
+            base44.entities.Verwandtschaft.filter({ verwandter_id: myM[0].id }),
+          ]);
+          const ids = familienIdsAusVerwandtschaft([...(direkt || []), ...(umgekehrt || [])], myM[0].id);
+          if (ids.length) {
+            const rows = await Promise.all(ids.map(fid => base44.entities.Mitglied.filter({ id: fid })));
+            const fam = rows.flat().filter(Boolean);
+            setFamilie(fam);
+            // Standard: ich selbst, wenn ich noch nicht angemeldet bin.
+            setAuswahl(mine && mine.status !== 'Abgesagt' ? [] : [myM[0].id]);
+          }
+        } catch (e) {
+          console.error('Familie laden fehlgeschlagen:', e);
+        }
       }
     } catch (e) {
       console.error('Laden fehlgeschlagen:', e);
@@ -136,32 +159,44 @@ export default function VeranstaltungDetail() {
     }
   };
 
-  const handleAnmelden = async (bus = false) => {
+  /** Einzelne Person anmelden: bestehenden Satz reaktivieren statt neu anlegen. */
+  const meldePersonAn = async (person, bus) => {
+    const meine = (teilnahmen || []).filter(t => t.mitglied_id === person.id);
+    const aktiv = meine.find(t => t.status !== 'Abgesagt');
+    if (aktiv) return { bereits: true, teilnahme: aktiv };
+    const alt = meine[0];
+    const t = alt
+      ? await base44.entities.Teilnahme.update(alt.id, { status: 'Angemeldet', bus })
+      : await base44.entities.Teilnahme.create({
+          veranstaltung_id: id,
+          mitglied_id: person.id,
+          status: 'Angemeldet',
+          bus
+        });
+    return { bereits: false, teilnahme: t };
+  };
+
+  const handleAnmelden = async (bus = false, personen = null) => {
     if (!myMitglied) return;
     if (saving) return;
+    const wer = (personen && personen.length ? personen : [myMitglied]).filter(Boolean);
     setSaving(true);
     try {
-      // Bestehende Teilnahme prüfen: nach einer Absage wird der VORHANDENE Satz
-      // reaktiviert statt einen zweiten anzulegen (sonst zählt die Veranstaltung
-      // doppelt und die Warteliste/Platzberechnung wird falsch).
-      const meine = (teilnahmen || []).filter(t => t.mitglied_id === myMitglied.id);
-      const aktiv = meine.find(t => t.status !== 'Abgesagt');
-      if (aktiv) {
-        toast.info('Du bist für diese Veranstaltung bereits angemeldet.');
-        setMeineTeilnahme(aktiv);
-        return;
+      let neu = 0;
+      let meineTeilnahmeNeu = null;
+      for (const person of wer) {
+        const res = await meldePersonAn(person, bus);
+        if (!res.bereits) neu += 1;
+        if (person.id === myMitglied.id) meineTeilnahmeNeu = res.teilnahme;
       }
-      const alt = meine[0];
-      const t = alt
-        ? await base44.entities.Teilnahme.update(alt.id, { status: 'Angemeldet', bus })
-        : await base44.entities.Teilnahme.create({
-            veranstaltung_id: id,
-            mitglied_id: myMitglied.id,
-            status: 'Angemeldet',
-            bus
-          });
-      setMeineTeilnahme(t || { ...(alt || {}), status: 'Angemeldet', bus });
-      toast.success('Anmeldung gespeichert.');
+      if (meineTeilnahmeNeu) setMeineTeilnahme(meineTeilnahmeNeu);
+      if (neu === 0) {
+        toast.info(wer.length > 1 ? 'Die Auswahl war bereits angemeldet.' : 'Du bist für diese Veranstaltung bereits angemeldet.');
+      } else if (neu === 1) {
+        toast.success('Anmeldung gespeichert.');
+      } else {
+        toast.success(`${neu} Personen angemeldet.`);
+      }
       loadData();
     } catch (e) {
       console.error('Anmeldung fehlgeschlagen:', e);
@@ -169,6 +204,14 @@ export default function VeranstaltungDetail() {
     }
     setSaving(false);
   };
+
+  const toggleAuswahl = (mid) => {
+    setAuswahl(prev => prev.includes(mid) ? prev.filter(x => x !== mid) : [...prev, mid]);
+  };
+
+  const auswahlPersonen = [myMitglied, ...familie]
+    .filter(Boolean)
+    .filter(p => auswahl.includes(p.id));
 
   /** Vorstand: Anmeldung der Veranstaltung per Klick aktivieren/deaktivieren. */
   const handleToggleAnmeldung = async (aktiv) => {
@@ -399,12 +442,37 @@ export default function VeranstaltungDetail() {
                         Deine Teilnahme ist abgesagt – du kannst dich hier wieder anmelden.
                       </p>
                     )}
+                    {familie.length > 0 && (
+                      <div className="rounded-lg border border-border bg-secondary/40 p-3 space-y-1.5">
+                        <p className="text-xs font-medium text-muted-foreground">Wer kommt mit?</p>
+                        {[myMitglied, ...familie].filter(Boolean).map(p => {
+                          const schon = teilnahmen.some(t => t.mitglied_id === p.id && t.status !== 'Abgesagt');
+                          const kind = p.geburtsdatum && veranstaltung?.datum
+                            ? istU18(p.geburtsdatum, veranstaltung.datum) : false;
+                          return (
+                            <label key={p.id} className={`flex items-center gap-2 text-sm ${schon ? 'opacity-50' : 'text-foreground'}`}>
+                              <input
+                                type="checkbox"
+                                disabled={schon || saving}
+                                checked={schon || auswahl.includes(p.id)}
+                                onChange={() => toggleAuswahl(p.id)}
+                                className="accent-primary w-4 h-4"
+                              />
+                              <span>{p.vorname} {p.nachname}{p.id === myMitglied?.id ? ' (ich)' : ''}</span>
+                              {kind && <span className="text-[11px] text-yellow-400">Kind</span>}
+                              {schon && <span className="text-[11px] text-green-400">angemeldet</span>}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
                     <div className="flex gap-2">
                       <button
-                        onClick={() => handleAnmelden(false)}
-                        className="flex-1 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
+                        onClick={() => handleAnmelden(false, auswahlPersonen)}
+                        disabled={saving || auswahlPersonen.length === 0}
+                        className="flex-1 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
                       >
-                        Anmelden
+                        {auswahlPersonen.length > 1 ? `Anmelden (${auswahlPersonen.length})` : 'Anmelden'}
                       </button>
                       {isAdmin && (
                         <button
@@ -417,8 +485,9 @@ export default function VeranstaltungDetail() {
                       )}
                       {veranstaltung.bus_erforderlich && (
                         <button
-                          onClick={() => handleAnmelden(true)}
-                          className="flex-1 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+                          onClick={() => handleAnmelden(true, auswahlPersonen)}
+                          disabled={saving || auswahlPersonen.length === 0}
+                          className="flex-1 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                           <Bus size={14} /> Mit Bus
                         </button>
