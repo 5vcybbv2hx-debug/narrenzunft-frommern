@@ -299,6 +299,7 @@ export default function Kalender({ nur = 'alle' }) {
         name: `${myMitglied.vorname || ''} ${myMitglied.nachname || ''}`.trim() || 'Ich',
         istIch: true,
         istU18: istU18(myMitglied.geburtsdatum, datum),
+        ohneGeburtsdatum: !myMitglied.geburtsdatum,
         bereitsAngemeldet: registriert.has(myMitglied.id),
       });
     }
@@ -309,6 +310,7 @@ export default function Kalender({ nur = 'alle' }) {
         name: `${m.vorname || ''} ${m.nachname || ''}`.trim(),
         istIch: false,
         istU18: istU18(m.geburtsdatum, datum),
+        ohneGeburtsdatum: !m.geburtsdatum,
         bereitsAngemeldet: registriert.has(m.id),
       });
     }
@@ -1357,19 +1359,22 @@ function TerminKarte({ termin, anmeldung, teilnahme, onAnmelden, onEdit, onEditV
                       return (
                         <label
                           key={o.id}
-                          className={`flex items-center gap-2 min-h-[36px] px-1 rounded ${o.bereitsAngemeldet ? 'opacity-60' : 'cursor-pointer'}`}
+                          className={`flex items-center gap-2 min-h-[36px] px-1 rounded ${o.bereitsAngemeldet || o.ohneGeburtsdatum ? 'opacity-60' : 'cursor-pointer'}`}
                         >
                           <input
                             type="checkbox"
                             className="w-4 h-4 shrink-0"
                             style={{ accentColor: '#EA2525' }}
                             checked={o.bereitsAngemeldet || gewaehlt}
-                            disabled={o.bereitsAngemeldet}
+                            disabled={o.bereitsAngemeldet || o.ohneGeburtsdatum}
                             onChange={() => setAuswahl(prev => prev.includes(o.id) ? prev.filter(x => x !== o.id) : [...prev, o.id])}
                           />
                           <span className="text-xs text-foreground flex-1 min-w-0 truncate">
                             {o.name}{o.istIch ? ' (Ich)' : ''}
                           </span>
+                          {o.ohneGeburtsdatum && (
+                            <span className="text-[10px] text-destructive shrink-0">Geburtsdatum fehlt</span>
+                          )}
                           {o.istU18 && !o.bereitsAngemeldet && (
                             <span className="text-[10px] text-muted-foreground shrink-0">Kind</span>
                           )}

@@ -161,6 +161,10 @@ export default function VeranstaltungDetail() {
 
   /** Einzelne Person anmelden: bestehenden Satz reaktivieren statt neu anlegen. */
   const meldePersonAn = async (person, bus) => {
+    if (!person?.geburtsdatum) {
+      const wer = `${person?.vorname || ''} ${person?.nachname || ''}`.trim() || 'Diese Person';
+      throw new Error(`Anmeldung nicht möglich: bei ${wer} fehlt das Geburtsdatum.`);
+    }
     const meine = (teilnahmen || []).filter(t => t.mitglied_id === person.id);
     const aktiv = meine.find(t => t.status !== 'Abgesagt');
     if (aktiv) return { bereits: true, teilnahme: aktiv };
@@ -447,13 +451,14 @@ export default function VeranstaltungDetail() {
                         <p className="text-xs font-medium text-muted-foreground">Wer kommt mit?</p>
                         {[myMitglied, ...familie].filter(Boolean).map(p => {
                           const schon = teilnahmen.some(t => t.mitglied_id === p.id && t.status !== 'Abgesagt');
+                          const ohneDatum = !p.geburtsdatum;
                           const kind = p.geburtsdatum && veranstaltung?.datum
                             ? istU18(p.geburtsdatum, veranstaltung.datum) : false;
                           return (
-                            <label key={p.id} className={`flex items-center gap-2 text-sm ${schon ? 'opacity-50' : 'text-foreground'}`}>
+                            <label key={p.id} className={`flex items-center gap-2 text-sm ${schon || ohneDatum ? 'opacity-50' : 'text-foreground'}`}>
                               <input
                                 type="checkbox"
-                                disabled={schon || saving}
+                                disabled={schon || ohneDatum || saving}
                                 checked={schon || auswahl.includes(p.id)}
                                 onChange={() => toggleAuswahl(p.id)}
                                 className="accent-primary w-4 h-4"
@@ -461,6 +466,7 @@ export default function VeranstaltungDetail() {
                               <span>{p.vorname} {p.nachname}{p.id === myMitglied?.id ? ' (ich)' : ''}</span>
                               {kind && <span className="text-[11px] text-yellow-400">Kind</span>}
                               {schon && <span className="text-[11px] text-green-400">angemeldet</span>}
+                              {ohneDatum && <span className="text-[11px] text-destructive">Geburtsdatum fehlt</span>}
                             </label>
                           );
                         })}

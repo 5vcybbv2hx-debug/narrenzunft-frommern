@@ -12,6 +12,14 @@ import { base44 } from '@/api/base44Client';
 export async function meldeAnAusfahrtSicher({ ausfahrtId, mitgliedId, transport = 'Bus', durchAdminName = null }) {
   if (!ausfahrtId || !mitgliedId) throw new Error('ausfahrtId und mitgliedId sind erforderlich');
 
+  // Ohne Geburtsdatum ist die U18-Pruefung nicht moeglich (Vorgabe Pierre 11.12.):
+  // dann darf niemand angemeldet werden, sonst entfaellt der Erziehungsauftrag still.
+  const person = (await base44.entities.Mitglied.filter({ id: mitgliedId }))?.[0];
+  if (!person?.geburtsdatum) {
+    const wer = person ? `${person.vorname || ''} ${person.nachname || ''}`.trim() : 'Dieses Mitglied';
+    throw new Error(`Anmeldung nicht möglich: bei ${wer} fehlt das Geburtsdatum. Bitte zuerst im Profil ergänzen.`);
+  }
+
   const vorhandene = await base44.entities.AusfahrtAnmeldung.filter({
     ausfahrt_id: ausfahrtId,
     mitglied_id: mitgliedId,
