@@ -12,6 +12,8 @@
  * Rückgabe ist bewusst kompakt, damit das Ergebnis im Chat lesbar bleibt.
  */
 
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+
 const JUGEND_STATUS = ['Kinder 4-10', 'Jugendliche 11-14', 'Jungaktive 15-17'];
 
 function istU18(geburtsdatum: string | null, eventDatum: string | null) {
@@ -37,7 +39,7 @@ function alterAm(geburtsdatum: string | null, eventDatum: string | null) {
 }
 
 export default async function (req: any) {
-  const base44 = req.base44;
+  const base44 = createClientFromRequest(req);
   const heute = new Date().toISOString().split('T')[0];
 
   const [mitglieder, ausfahrten, anmeldungen, auftraege, verwandtschaften] = await Promise.all([
