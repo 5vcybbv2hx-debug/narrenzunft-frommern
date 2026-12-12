@@ -93,7 +93,7 @@ export default function AusfahrtEditModal({ ausfahrt, sparten, onSave, onClose }
         anmeldung_ende: formData.anmeldung_ende,
         status: formData.status,
         notizen: formData.notizen.trim() || undefined,
-        u18_begleitung_erforderlich: formData.u18_begleitung_erforderlich
+        u18_begleitung_erforderlich: true, // immer aktiv (Vorgabe Pierre 12.12.)
       };
       await base44.entities.Ausfahrt.update(ausfahrt.id, payload);
       clearEntityCache('Ausfahrt');
@@ -263,16 +263,6 @@ export default function AusfahrtEditModal({ ausfahrt, sparten, onSave, onClose }
                 </div>
               )}
             </div>
-          </div>
-
-          {/* U18-Begleitung */}
-          <div className="p-3 bg-secondary/30 border border-border rounded-lg">
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input type="checkbox" name="u18_begleitung_erforderlich" checked={formData.u18_begleitung_erforderlich} onChange={handleChange}
-                className="w-4 h-4 rounded accent-primary" />
-              <span className="text-sm font-medium text-foreground">U18-Begleitung erforderlich</span>
-            </label>
-            <p className="text-xs text-muted-foreground mt-1.5">Für minderjährige Tänzer:innen wird eine Begleitperson mit getrennter Eltern-/Begleitbestätigung angelegt.</p>
           </div>
 
           {/* Anmeldezeitraum */}

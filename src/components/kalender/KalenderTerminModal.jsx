@@ -209,10 +209,6 @@ export default function KalenderTerminModal({ termin, onClose, onSaved }) {
               <input type="checkbox" checked={form.anmeldbar} onChange={e => set('anmeldbar', e.target.checked)} className="rounded" />
               Anmeldung möglich
             </label>
-            <label className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
-              <input type="checkbox" checked={!!form.u18_begleitung_erforderlich} onChange={e => set('u18_begleitung_erforderlich', e.target.checked)} className="rounded" />
-              U18-Begleitung erforderlich
-            </label>
           </div>
 
           {form.anmeldbar && (

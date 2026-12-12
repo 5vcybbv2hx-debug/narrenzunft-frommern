@@ -370,8 +370,9 @@ export default function Kalender({ nur = 'alle' }) {
       }
       const anm = await base44.entities.KalenderAnmeldung.filter({ mitglied_id: myMitglied.id });
       setAnmeldungen(anm || []);
-      // U18-Begleitbestätigung fuer gekennzeichnete Termine
-      if (termin.u18_begleitung_erforderlich && istU18(myMitglied.geburtsdatum, termin.datum)) {
+      // U18-Begleitbestätigung: gilt fuer ALLE Termine (Vorgabe Pierre 12.12.),
+      // nicht mehr nur fuer Termine mit gesetztem Flag.
+      if (istU18(myMitglied.geburtsdatum, termin.datum)) {
         setU18Offen({
           terminId: termin.id,
           mitgliedId: myMitglied.id,
