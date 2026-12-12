@@ -127,7 +127,7 @@ export default function AusfahrtDetail() {
 
       setAnmeldungen(anmeldungenRes || []);
       // Aufsicht je Kind (Erziehungsauftrag) für die Check-in-Liste
-      if (ausfahrtRes?.u18_begleitung_erforderlich) {
+      if (ausfahrtRes) {
         base44.entities.U18Begleitung.filter({ termin_id: id })
           .then(liste => setU18Eintraege((liste || []).filter(x => x.typ === 'ausfahrt')))
           .catch(() => setU18Eintraege([]));
@@ -229,7 +229,7 @@ export default function AusfahrtDetail() {
     if (!reg) return false;
     return !u18Eintraege.some(e => e.u18_mitglied_id === fm.id);
   });
-  const nachruestenNoetig = ausfahrt?.u18_begleitung_erforderlich && kinderOhneAuftrag.length > 0;
+  const nachruestenNoetig = kinderOhneAuftrag.length > 0;
 
   useEffect(() => {
     if (!(brauchtBegleiter || nachruestenNoetig) || erwachsene.length > 0) return;
@@ -289,7 +289,7 @@ export default function AusfahrtDetail() {
       setAusgewaehlteFamilienmitglieder([]);
       toast.success('Anmeldung erfolgreich');
       // U18-Begleitbestätigung: erste betroffene U18-Person nachtragen
-      if (ausfahrt?.u18_begleitung_erforderlich) {
+      if (ausfahrt) {
         const u18s = [
           ...(ichMit && istU18(currentMitglied.geburtsdatum, ausfahrt.datum) ? [{ mitgliedId: currentMitglied.id, name: `${currentMitglied.vorname} ${currentMitglied.nachname}`.trim() }] : []),
           ...selectedFamily.filter(fm => fm.alter != null && fm.alter < 18).map(fm => ({ mitgliedId: fm.id, name: fm.name })),
@@ -338,7 +338,7 @@ export default function AusfahrtDetail() {
       }
       toast.success(`${familienmitglieder.find(x => x.id === kindId)?.vorname || 'Familienmitglied'} angemeldet`);
       const kind = familienmitglieder.find(fm => fm.id === kindId);
-      if (ausfahrt?.u18_begleitung_erforderlich && kind) {
+      if (kind) {
         setU18Offen({ mitgliedId: kindId, name: kind.name });
       }
       fetchData();
@@ -387,7 +387,7 @@ export default function AusfahrtDetail() {
       setAusgewaehlteFamilienmitglieder([]);
       toast.success(gewaehlt.length === 1 ? 'Person angemeldet' : `${gewaehlt.length} Personen angemeldet`);
       const erstesU18 = gewaehlt.find(fm => fm.alter != null && fm.alter < 18);
-      if (ausfahrt?.u18_begleitung_erforderlich && erstesU18) {
+      if (erstesU18) {
         setU18Offen({ mitgliedId: erstesU18.id, name: erstesU18.name });
       }
       fetchData();
