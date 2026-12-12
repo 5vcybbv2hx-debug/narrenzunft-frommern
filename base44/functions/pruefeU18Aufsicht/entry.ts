@@ -138,14 +138,27 @@ export default async function (req: any) {
   const sortiert = (liste: any[]) =>
     liste.sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || a.kind.localeCompare(b.kind, 'de'));
 
+  // Kompakte Zusammenfassung je Ausfahrt statt langer Einzellisten.
+  const gruppen = new Map<string, any>();
+  for (const e of [...luecken, ...offeneAuftraege]) {
+    const key = `${e.datum}|${e.ausfahrt}`;
+    if (!gruppen.has(key)) {
+      gruppen.set(key, { ausfahrt: e.ausfahrt, datum: e.datum, anzahl: 0, ohne_aufsicht: 0, offen: 0, kinder: [] });
+    }
+    const g = gruppen.get(key)!;
+    g.anzahl += 1;
+    if (e.auftrag) g.offen += 1; else g.ohne_aufsicht += 1;
+    g.kinder.push(e.alter === null ? e.kind : `${e.kind} (${e.alter})`);
+  }
+  const zusammenfassung = [...gruppen.values()].sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
+
   return Response.json({
     erfolg: true,
     stand: heute,
     anzahl_ohne_aufsicht: luecken.length,
     anzahl_offen: offeneAuftraege.length,
     anzahl_ohne_geburtsdatum: ohneGeburtsdatum.length,
-    ohne_aufsicht: sortiert(luecken),
-    offene_auftraege: sortiert(offeneAuftraege),
-    ohne_geburtsdatum: sortiert(ohneGeburtsdatum),
+    zusammenfassung,
+    ohne_geburtsdatum: sortiert(ohneGeburtsdatum).map((e: any) => `${e.kind} – ${e.ausfahrt} (${e.datum})`),
   });
 }
