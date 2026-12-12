@@ -140,14 +140,27 @@ export default async function (req: Request) {
   const sortiert = (liste: any[]) =>
     liste.sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || a.kind.localeCompare(b.kind, 'de'));
 
+  // Kompakte Zusammenfassung je Ausfahrt (lesbar im Chat, ohne 73 Einzelobjekte)
+  const gruppen = new Map<string, any[]>();
+  for (const l of sortiert(luecken)) {
+    const key = `${l.datum}|${l.ausfahrt}`;
+    if (!gruppen.has(key)) gruppen.set(key, []);
+    gruppen.get(key)!.push(l);
+  }
+  const zusammenfassung = [...gruppen.entries()].map(([key, liste]) => {
+    const [datum, ausfahrt] = key.split('|');
+    const namen = liste.map((l: any) => `${l.kind} (${l.alter ?? '?'})`).join(', ');
+    return `${datum.split('-').reverse().join('.')} ${ausfahrt} (${liste.length}): ${namen}`;
+  });
+
   return Response.json({
     erfolg: true,
     stand: heute,
     anzahl_ohne_aufsicht: luecken.length,
     anzahl_offen: offeneAuftraege.length,
     anzahl_ohne_geburtsdatum: ohneGeburtsdatum.length,
-    ohne_aufsicht: sortiert(luecken),
-    offene_auftraege: sortiert(offeneAuftraege),
-    ohne_geburtsdatum: sortiert(ohneGeburtsdatum),
+    betroffene_ausfahrten: gruppen.size,
+    zusammenfassung,
+    ohne_geburtsdatum: sortiert(ohneGeburtsdatum).map((o: any) => `${o.ausfahrt} ${o.datum}: ${o.kind} (${o.status})`),
   });
 }
