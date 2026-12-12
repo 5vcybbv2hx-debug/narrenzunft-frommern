@@ -1,3 +1,5 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+
 /**
  * Prüft zentral, ob Minderjährige ohne Aufsicht für Ausfahrten angemeldet sind.
  *
@@ -36,8 +38,10 @@ function alterAm(geburtsdatum: string | null, eventDatum: string | null) {
   return alter;
 }
 
-export default async function (req: any) {
-  const base44 = req.base44;
+export default async function (req: Request) {
+  const base44 = createClientFromRequest(req);
+  const user = await base44.auth.me();
+  if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
   const heute = new Date().toISOString().split('T')[0];
 
   const [mitglieder, ausfahrten, anmeldungen, auftraege, verwandtschaften] = await Promise.all([
