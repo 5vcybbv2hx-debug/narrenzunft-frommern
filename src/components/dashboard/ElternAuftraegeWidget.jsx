@@ -133,6 +133,15 @@ export default function ElternAuftraegeWidget() {
         </span>
       </div>
 
+      {/* Direkter Weg zu allen Fällen ohne Aufsicht (Vorgabe Pierre 13.12.) */}
+      <Link
+        to="/offene-aufsichten"
+        className="flex items-center justify-between gap-2 mb-3 rounded-lg border border-amber-500/30 bg-background px-3 py-2 hover:bg-secondary/40 transition-colors"
+      >
+        <span className="text-xs font-medium text-foreground">Offene Aufsichten aller Ausfahrten</span>
+        <ChevronRight size={14} className="text-amber-400 shrink-0" />
+      </Link>
+
       <div className="space-y-2">
         {sortiert.map(e => {
           const t = termine[e.id];
