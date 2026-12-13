@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
-import { ladeAufsichtsDaten, berechneOffeneFaelle } from '../../shared/offeneAufsichten.ts';
+import { ladeAufsichtsDaten, berechneOffeneFaelle } from '../../shared/aufsichtsFaelle.ts';
 import { sendePush } from '../../shared/pushSenden.ts';
 import { istVerwaltung } from '../../shared/mitgliedBerechtigung.ts';
 
@@ -113,7 +113,7 @@ export default async function (req) {
       empfaenger: empfaenger.sort((a, b) => b.faelle - a.faelle),
     });
   } catch (e) {
-    console.error('erinnereOffeneAufsichten:', e);
+    console.error('erinnereAufsichten:', e);
     return Response.json({ error: String(e?.message || e) }, { status: 500 });
   }
 }

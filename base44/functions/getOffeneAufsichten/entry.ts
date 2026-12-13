@@ -3,13 +3,13 @@ import {
   ladeAufsichtsDaten,
   berechneOffeneFaelle,
   gruppiereNachAusfahrt,
-} from '../../shared/offeneAufsichten.ts';
+} from '../../shared/aufsichtsFaelle.ts';
 
 /**
  * Liefert für die angemeldete Person alle kommenden Ausfahrten, bei denen ein
  * Kind aus ihrer Familie angemeldet ist, aber keine Aufsicht eingetragen wurde.
  *
- * Grundlage: base44/shared/offeneAufsichten.ts (gleiche Logik wie die
+ * Grundlage: base44/shared/aufsichtsFaelle.ts (gleiche Logik wie die
  * Prüf-Function pruefeU18Aufsicht, damit App und Prüfbericht nie auseinanderlaufen).
  */
 export default async function (req) {
@@ -50,7 +50,7 @@ export default async function (req) {
       gruppen,
     });
   } catch (e) {
-    console.error('getOffeneAufsichtenSicher:', e);
+    console.error('getOffeneAufsichten:', e);
     return Response.json({ error: String(e?.message || e) }, { status: 500 });
   }
 }

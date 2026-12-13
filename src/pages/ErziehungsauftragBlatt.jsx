@@ -23,7 +23,7 @@ function zeitKurz(iso) {
   return d.length === 3 ? `${d[2]}.${d[1]}.${d[0]}, ${s.slice(11, 16)} Uhr` : s;
 }
 
-export default function ErziehungsauftragDruck() {
+export default function ErziehungsauftragBlatt() {
   const { id } = useParams();
   const [daten, setDaten] = useState(null);
   const [laden, setLaden] = useState(true);

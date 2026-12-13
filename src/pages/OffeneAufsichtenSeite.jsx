@@ -32,7 +32,7 @@ const STATUS_TEXT = {
   Abgelehnt: 'Aufsicht abgegeben, bitte neu eintragen',
 };
 
-export default function OffeneAufsichten() {
+export default function OffeneAufsichtenSeite() {
   const { user } = useAuth();
   const [daten, setDaten] = useState(null);
   const [laden, setLaden] = useState(true);
@@ -41,7 +41,7 @@ export default function OffeneAufsichten() {
 
   const laden_ = useCallback(async () => {
     try {
-      const res = await base44.functions.invoke('getOffeneAufsichtenSicher', {});
+      const res = await base44.functions.invoke('getOffeneAufsichten', {});
       const body = res?.data || res;
       if (body?.error) throw new Error(body.error);
       setDaten(body);
@@ -78,7 +78,7 @@ export default function OffeneAufsichten() {
     if (!(await confirmDialog('Alle Eltern mit offenen Aufsichten per Push und E-Mail erinnern?'))) return;
     setSendet(true);
     try {
-      const res = await base44.functions.invoke('erinnereOffeneAufsichten', {});
+      const res = await base44.functions.invoke('erinnereAufsichten', {});
       const body = res?.data || res;
       if (body?.error) throw new Error(body.error);
       toast.success(`${body.push_gesendet} Push und ${body.mails_gesendet} E-Mails an ${body.anzahl_eltern} Eltern verschickt.`);

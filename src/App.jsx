@@ -55,8 +55,8 @@ import Mitgliedsantraege from './pages/Mitgliedsantraege';
 import HaesAbgleich from './pages/HaesAbgleich';
 import Dokumente from './pages/Dokumente';
 import Aufsichtsliste from './pages/Aufsichtsliste';
-import OffeneAufsichten from './pages/OffeneAufsichten';
-import ErziehungsauftragDruck from './pages/ErziehungsauftragDruck';
+import OffeneAufsichtenSeite from './pages/OffeneAufsichtenSeite';
+import ErziehungsauftragBlatt from './pages/ErziehungsauftragBlatt';
 import Reibung from './pages/Reibung';
 
 
@@ -110,8 +110,8 @@ const AuthenticatedApp = () => {
         <Route path="/ausfahrten" element={<Kalender nur="ausfahrt" />} />
         <Route path="/ausfahrten/:id" element={<AusfahrtDetail />} />
         <Route path="/ausfahrten/:id/aufsicht" element={<Aufsichtsliste />} />
-        <Route path="/offene-aufsichten" element={<OffeneAufsichten />} />
-        <Route path="/erziehungsauftrag/:id" element={<ErziehungsauftragDruck />} />
+        <Route path="/offene-aufsichten" element={<OffeneAufsichtenSeite />} />
+        <Route path="/erziehungsauftrag/:id" element={<ErziehungsauftragBlatt />} />
         <Route path="/arbeitsdienste" element={<Arbeitsdienste />} />
         <Route path="/haes" element={<Haes />} />
         <Route path="/haes/:id" element={<HaesDetail />} />
