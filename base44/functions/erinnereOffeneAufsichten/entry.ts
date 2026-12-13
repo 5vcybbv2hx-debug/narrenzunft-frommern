@@ -29,6 +29,8 @@ export default async function (req) {
 
     const body = await req.json().catch(() => ({}));
     const nurTest = body?.test === true;
+    const nurMail = body?.nur_mail === true;   // Nachversand: nur E-Mails, kein Push
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
     const daten = await ladeAufsichtsDaten(base44);
     const faelle = berechneOffeneFaelle(daten);
@@ -59,15 +61,21 @@ export default async function (req) {
         ? `Für ${liste[0].kind.name} fehlt bei ${liste[0].ausfahrt.titel} die Aufsicht.`
         : `Für ${liste.length} Ausfahrten fehlt noch die Aufsicht.`;
 
-      if (!nurTest) {
+      const fehler = [];
+      if (!nurTest && !nurMail) {
         try {
           const res = await sendePush([elternId], titel, nachricht, { route: '/offene-aufsichten' });
           if (res?.ok !== false) pushGesendet += 1;
         } catch (e) {
+          fehler.push('Push: ' + String(e?.message || e));
           console.error('Push:', elternId, e);
         }
+      }
 
-        if (eltern.email) {
+      if (!nurTest && eltern.email) {
+        // Der E-Mail-Dienst drosselt bei vielen Nachrichten in kurzer Folge.
+        // Deshalb kleine Pause und ein zweiter Versuch.
+        for (let versuch = 1; versuch <= 2; versuch += 1) {
           try {
             await base44.asServiceRole.integrations.Core.SendEmail({
               to: eltern.email,
@@ -90,16 +98,21 @@ export default async function (req) {
                 </div>`,
             });
             mailsGesendet += 1;
+            break;
           } catch (e) {
-            console.error('Mail:', elternId, e);
+            console.error('Mail:', elternId, 'Versuch', versuch, e);
+            if (versuch === 2) fehler.push('Mail: ' + String(e?.message || e));
+            else await pause(1200);
           }
         }
+        await pause(400);
       }
 
       empfaenger.push({
         eltern: `${eltern.vorname || ''} ${eltern.nachname || ''}`.trim(),
         email: eltern.email || '',
         faelle: liste.length,
+        fehler: fehler.length ? fehler : undefined,
       });
     }
 
