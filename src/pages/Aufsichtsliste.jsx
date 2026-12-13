@@ -54,6 +54,7 @@ export default function Aufsichtsliste() {
           rows.push({
             kind: `${m.vorname || ''} ${m.nachname || ''}`.trim(),
             kindId: m.id,
+            auftragId: auftrag?.id || null,
             aufsicht: auftrag?.begleit_name || '',
             status: auftrag ? (auftrag.status || 'Ausstehend') : 'Ohne Aufsicht',
             elternAm: auftrag?.eltern_bestaetigt_am || '',
@@ -233,7 +234,17 @@ export default function Aufsichtsliste() {
                 {zeilen.map(z => (
                   <tr key={z.kindId} className="border-b border-border/60">
                     <td className="py-2 pr-2 text-foreground font-medium">{z.kind}</td>
-                    <td className="py-2 pr-2 text-foreground">{z.aufsicht || <span className="text-red-400">fehlt</span>}</td>
+                    <td className="py-2 pr-2 text-foreground">
+                      {z.aufsicht || <span className="text-red-400">fehlt</span>}
+                      {z.auftragId && (
+                        <Link
+                          to={`/erziehungsauftrag/${z.auftragId}`}
+                          className="ml-2 inline-flex items-center gap-1 text-[10px] text-primary print:hidden"
+                        >
+                          <Printer size={10} /> Auftrag
+                        </Link>
+                      )}
+                    </td>
                     <td className="py-2 pr-2">
                       <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
                         z.status === 'Bestätigt' ? 'bg-green-500/20 text-green-400'
