@@ -58,8 +58,6 @@ import Aufsichtsliste from './pages/Aufsichtsliste';
 import OffeneAufsichten from './pages/OffeneAufsichten';
 import ErziehungsauftragDruck from './pages/ErziehungsauftragDruck';
 import Reibung from './pages/Reibung';
-import OffeneAufsichtenSeite from './pages/OffeneAufsichtenSeite';
-import ErziehungsauftragBlatt from './pages/ErziehungsauftragBlatt';
 
 
 const AuthenticatedApp = () => {
@@ -207,9 +205,6 @@ const AuthenticatedApp = () => {
           <FamilienDashboard />
         } />
 
-        {/* ── Aufsichten (Feature vom 13.12.) ── */}
-        <Route path="/offene-aufsichten" element={<OffeneAufsichtenSeite />} />
-        <Route path="/erziehungsauftrag/:id" element={<ErziehungsauftragBlatt />} />
       </Route>
       <Route path="/mitgliedsantrag" element={<MitgliedsantragFormular />} />
       <Route path="/verleih" element={<VerleihUebersicht />} />
