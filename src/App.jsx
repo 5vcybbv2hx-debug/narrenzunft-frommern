@@ -55,9 +55,9 @@ import Mitgliedsantraege from './pages/Mitgliedsantraege';
 import HaesAbgleich from './pages/HaesAbgleich';
 import Dokumente from './pages/Dokumente';
 import Aufsichtsliste from './pages/Aufsichtsliste';
+import Reibung from './pages/Reibung';
 import OffeneAufsichtenSeite from './pages/OffeneAufsichtenSeite';
 import ErziehungsauftragBlatt from './pages/ErziehungsauftragBlatt';
-import Reibung from './pages/Reibung';
 
 
 const AuthenticatedApp = () => {
@@ -110,8 +110,6 @@ const AuthenticatedApp = () => {
         <Route path="/ausfahrten" element={<Kalender nur="ausfahrt" />} />
         <Route path="/ausfahrten/:id" element={<AusfahrtDetail />} />
         <Route path="/ausfahrten/:id/aufsicht" element={<Aufsichtsliste />} />
-        <Route path="/offene-aufsichten" element={<OffeneAufsichtenSeite />} />
-        <Route path="/erziehungsauftrag/:id" element={<ErziehungsauftragBlatt />} />
         <Route path="/arbeitsdienste" element={<Arbeitsdienste />} />
         <Route path="/haes" element={<Haes />} />
         <Route path="/haes/:id" element={<HaesDetail />} />
@@ -204,6 +202,10 @@ const AuthenticatedApp = () => {
         <Route path="/familie" element={
           <FamilienDashboard />
         } />
+
+        {/* ── Aufsichten (Feature vom 13.12.) ── */}
+        <Route path="/offene-aufsichten" element={<OffeneAufsichtenSeite />} />
+        <Route path="/erziehungsauftrag/:id" element={<ErziehungsauftragBlatt />} />
       </Route>
       <Route path="/mitgliedsantrag" element={<MitgliedsantragFormular />} />
       <Route path="/verleih" element={<VerleihUebersicht />} />
