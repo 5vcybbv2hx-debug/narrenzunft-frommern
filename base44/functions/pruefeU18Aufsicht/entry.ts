@@ -38,7 +38,7 @@ function alterAm(geburtsdatum: string | null, eventDatum: string | null) {
   return alter;
 }
 
-export default async function (req: any) {
+export default async function (req: Request) {
   const base44 = createClientFromRequest(req);
   const user = await base44.auth.me();
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
@@ -140,20 +140,18 @@ export default async function (req: any) {
   const sortiert = (liste: any[]) =>
     liste.sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || a.kind.localeCompare(b.kind, 'de'));
 
-  // Kompakte Zusammenfassung je Ausfahrt statt langer Einzellisten.
-  // Deckt fehlende UND noch offene Aufträge ab, mit Zählern je Ausfahrt.
-  const gruppen = new Map<string, any>();
-  for (const e of [...luecken, ...offeneAuftraege]) {
-    const key = `${e.datum}|${e.ausfahrt}`;
-    if (!gruppen.has(key)) {
-      gruppen.set(key, { ausfahrt: e.ausfahrt, datum: e.datum, anzahl: 0, ohne_aufsicht: 0, offen: 0, kinder: [] });
-    }
-    const g = gruppen.get(key)!;
-    g.anzahl += 1;
-    if (e.auftrag) g.offen += 1; else g.ohne_aufsicht += 1;
-    g.kinder.push(e.alter === null ? e.kind : `${e.kind} (${e.alter})`);
+  // Kompakte Zusammenfassung je Ausfahrt (lesbar im Chat, ohne 73 Einzelobjekte)
+  const gruppen = new Map<string, any[]>();
+  for (const l of sortiert(luecken)) {
+    const key = `${l.datum}|${l.ausfahrt}`;
+    if (!gruppen.has(key)) gruppen.set(key, []);
+    gruppen.get(key)!.push(l);
   }
-  const zusammenfassung = [...gruppen.values()].sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
+  const zusammenfassung = [...gruppen.entries()].map(([key, liste]) => {
+    const [datum, ausfahrt] = key.split('|');
+    const namen = liste.map((l: any) => `${l.kind} (${l.alter ?? '?'})`).join(', ');
+    return `${datum.split('-').reverse().join('.')} ${ausfahrt} (${liste.length}): ${namen}`;
+  });
 
   return Response.json({
     erfolg: true,
