@@ -1,3 +1,5 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+
 /**
  * Prüft zentral, ob Minderjährige ohne Aufsicht für Ausfahrten angemeldet sind.
  *
@@ -11,8 +13,6 @@
  *
  * Rückgabe ist bewusst kompakt, damit das Ergebnis im Chat lesbar bleibt.
  */
-
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const JUGEND_STATUS = ['Kinder 4-10', 'Jugendliche 11-14', 'Jungaktive 15-17'];
 
@@ -40,6 +40,8 @@ function alterAm(geburtsdatum: string | null, eventDatum: string | null) {
 
 export default async function (req: any) {
   const base44 = createClientFromRequest(req);
+  const user = await base44.auth.me();
+  if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
   const heute = new Date().toISOString().split('T')[0];
 
   const [mitglieder, ausfahrten, anmeldungen, auftraege, verwandtschaften] = await Promise.all([
@@ -139,6 +141,7 @@ export default async function (req: any) {
     liste.sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || a.kind.localeCompare(b.kind, 'de'));
 
   // Kompakte Zusammenfassung je Ausfahrt statt langer Einzellisten.
+  // Deckt fehlende UND noch offene Aufträge ab, mit Zählern je Ausfahrt.
   const gruppen = new Map<string, any>();
   for (const e of [...luecken, ...offeneAuftraege]) {
     const key = `${e.datum}|${e.ausfahrt}`;
@@ -158,7 +161,8 @@ export default async function (req: any) {
     anzahl_ohne_aufsicht: luecken.length,
     anzahl_offen: offeneAuftraege.length,
     anzahl_ohne_geburtsdatum: ohneGeburtsdatum.length,
+    betroffene_ausfahrten: gruppen.size,
     zusammenfassung,
-    ohne_geburtsdatum: sortiert(ohneGeburtsdatum).map((e: any) => `${e.kind} – ${e.ausfahrt} (${e.datum})`),
+    ohne_geburtsdatum: sortiert(ohneGeburtsdatum).map((o: any) => `${o.ausfahrt} ${o.datum}: ${o.kind} (${o.status})`),
   });
 }
