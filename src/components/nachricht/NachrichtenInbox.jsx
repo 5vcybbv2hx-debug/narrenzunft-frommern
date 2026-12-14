@@ -24,10 +24,8 @@ export default function NachrichtenInbox({ empfaengerId }) {
       // Nur die tatsächlichen Absender laden
       const absenderIds = [...new Set(sorted.map(x => x.absender_mitglied_id).filter(Boolean))];
       if (absenderIds.length > 0) {
-        const absender = await Promise.all(
-          absenderIds.map(id => base44.entities.Mitglied.filter({ id }))
-        );
-        setMitglieder(absender.flat());
+        const absender = await base44.entities.Mitglied.filter({ id: { $in: absenderIds } });
+        setMitglieder(absender || []);
       }
     } catch (e) { console.error('Error:', e); }
     setLoading(false);

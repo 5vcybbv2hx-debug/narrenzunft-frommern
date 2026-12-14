@@ -77,8 +77,8 @@ export default function FamilieTab({ mitglied, isAdmin }) {
         x.mitglied_id === mitglied.id ? x.verwandter_id : x.mitglied_id
       ).filter(Boolean))];
       if (ids.length > 0) {
-        const m = await Promise.all(ids.map(id => base44.entities.Mitglied.filter({ id })));
-        setAlleMitglieder(m.flat());
+        const m = await base44.entities.Mitglied.filter({ id: { $in: ids } });
+        setAlleMitglieder(m || []);
       }
       // Für Admin-Suche: vollständige Liste wird lazy via searchMitgliedSicher geladen (Suchfeld)
     } catch (e) { console.error('Error:', e); }

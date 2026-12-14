@@ -39,10 +39,10 @@ export default function ArbeitsdienstTab({ veranstaltung, isAdmin }) {
       const data = await base44.entities.Arbeitsdienst.filter({ veranstaltung_id: veranstaltung.id });
       setDienste(data);
       if (data.length > 0) {
-        const allZuweisungen = await Promise.all(
-          data.map(d => base44.entities.ArbeitsdienstZuweisung.filter({ arbeitsdienst_id: d.id }))
-        );
-        setZuweisungen(allZuweisungen.flat());
+        const allZuweisungen = await base44.entities.ArbeitsdienstZuweisung.filter({
+          arbeitsdienst_id: { $in: data.map(d => d.id) },
+        });
+        setZuweisungen(allZuweisungen || []);
       }
     } catch (e) { console.error('Error:', e); }
     setLoading(false);

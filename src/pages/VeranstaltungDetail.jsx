@@ -95,8 +95,8 @@ export default function VeranstaltungDetail() {
           ]);
           const ids = familienIdsAusVerwandtschaft([...(direkt || []), ...(umgekehrt || [])], myM[0].id);
           if (ids.length) {
-            const rows = await Promise.all(ids.map(fid => base44.entities.Mitglied.filter({ id: fid })));
-            const fam = rows.flat().filter(Boolean);
+            const rows = await base44.entities.Mitglied.filter({ id: { $in: ids } });
+            const fam = (rows || []).filter(Boolean);
             setFamilie(fam);
             // Standard: ich selbst, wenn ich noch nicht angemeldet bin.
             setAuswahl(mine && mine.status !== 'Abgesagt' ? [] : [myM[0].id]);

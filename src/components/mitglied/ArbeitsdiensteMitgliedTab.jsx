@@ -21,8 +21,8 @@ export default function ArbeitsdiensteMitgliedTab({ mitgliedId }) {
       setZuweisungen(z);
       const dienstIds = [...new Set(z.map(x => x.arbeitsdienst_id).filter(Boolean))];
       if (dienstIds.length > 0) {
-        const d = await Promise.all(dienstIds.map(id => base44.entities.Arbeitsdienst.filter({ id })));
-        setDienste(d.flat());
+        const d = await base44.entities.Arbeitsdienst.filter({ id: { $in: dienstIds } });
+        setDienste(d || []);
       }
     } catch (e) { console.error('Error:', e); }
     setLoading(false);

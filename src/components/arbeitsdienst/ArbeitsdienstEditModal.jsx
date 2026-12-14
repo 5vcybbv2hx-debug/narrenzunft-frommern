@@ -42,8 +42,8 @@ export default function ArbeitsdienstEditModal({ dienst, mitglieder, zuweisungen
         setAlleDienste(d);
         const andereIds = d.filter(x => x.id !== dienst.id && x.uhrzeit === dienst.uhrzeit).map(x => x.id);
         if (andereIds.length > 0) {
-          Promise.all(andereIds.map(id => base44.entities.ArbeitsdienstZuweisung.filter({ arbeitsdienst_id: id })))
-            .then(results => setAlleZuweisungen(results.flat()))
+          base44.entities.ArbeitsdienstZuweisung.filter({ arbeitsdienst_id: { $in: andereIds } })
+            .then(results => setAlleZuweisungen(results || []))
             .catch((e) => { console.error('Load error:', e); });
         }
       }).catch((e) => { console.error('Load error:', e); });

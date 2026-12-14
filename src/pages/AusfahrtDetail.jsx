@@ -111,8 +111,8 @@ export default function AusfahrtDetail() {
         )];
         if (famIds.length > 0) {
           try {
-            const famRes = await Promise.all(famIds.map(fid => base44.entities.Mitglied.filter({ id: fid })));
-            mitgliederRes = [...mitgliederRes, ...famRes.flat()];
+            const famRes = await base44.entities.Mitglied.filter({ id: { $in: famIds } });
+            mitgliederRes = [...mitgliederRes, ...(famRes || [])];
           } catch (e) {
             console.error('Familienmitglieder laden:', e);
           }
