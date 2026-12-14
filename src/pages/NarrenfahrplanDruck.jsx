@@ -51,6 +51,12 @@ export default function NarrenfahrplanDruck() {
     );
   }
 
+  // Saison automatisch aus den Terminen: z. B. 2026/27, damit der Plan jedes Jahr passt.
+  const jahre = termine.map((t) => String(t.datum).slice(0, 4)).filter(Boolean).sort();
+  const saison = jahre.length
+    ? (jahre[0] === jahre[jahre.length - 1] ? jahre[0] : `${jahre[0]}/${String(jahre[jahre.length - 1]).slice(2)}`)
+    : '';
+
   const haelfte = Math.ceil(termine.length / 2);
   const vorderseite = termine.slice(0, haelfte);
   const rueckseite = termine.slice(haelfte);
@@ -58,7 +64,7 @@ export default function NarrenfahrplanDruck() {
   const Karte = ({ liste, seite }) => (
     <div className="fahrplan-karte">
       <div className="fahrplan-kopf">
-        <span className="fahrplan-titel">Narrenfahrplan 2026/27</span>
+        <span className="fahrplan-titel">Narrenfahrplan {saison}</span>
         <span className="fahrplan-seite">{seite === 'vorn' ? 'Vorderseite' : 'Rückseite'}</span>
       </div>
       <table className="fahrplan-tabelle">

@@ -9,7 +9,7 @@ import { isAdmin } from '@/lib/roles';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Calendar, List, ChevronLeft, ChevronRight, ChevronDown, Plus, Clock,
-  MapPin, Download, Filter, X, Edit, LayoutTemplate, Bus, Car, AlertCircle, Search, Link2, QrCode } from 'lucide-react';
+  MapPin, Download, Filter, X, Edit, LayoutTemplate, Bus, Car, AlertCircle, Search, Link2, QrCode, Printer } from 'lucide-react';
 import { cachedFetch, clearEntityCache } from '../lib/entityCache';
 import { useSwipe } from '@/hooks/useSwipe';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
@@ -607,6 +607,16 @@ export default function Kalender({ nur = 'alle' }) {
           <p className="text-sm text-muted-foreground mt-0.5">{gefilterteTermine.length} Termine · {format(new Date(), 'MMMM yyyy', { locale: de })}</p>
         </div>
         <div className="flex items-center gap-2">
+          {/* Narrenfahrplan drucken: fest fuer den Vorstand, jedes Jahr neu (Vorgabe Pierre 14.12.) */}
+          {quelle === 'ausfahrt' && admin && (
+            <Link
+              to="/narrenfahrplan"
+              className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+              title="Narrenfahrplan drucken"
+            >
+              <Printer size={18} />
+            </Link>
+          )}
           <div className="relative">
             <button
               onClick={() => { setShowFeedMenu(v => !v); setShowNeuDropdown(false); }}
