@@ -32,8 +32,11 @@ export function U18BegleitungKarte({ typ, terminId, myMitglied }) {
 
   const laden = async () => {
     try {
-      const e = await base44.entities.U18Begleitung.filter({ termin_id: terminId });
-      const liste = await nurAktiveAuftraege((e || []).filter(x => x.typ === typ));
+      // Servergefiltert: nur Verwaltung, Eltern, Kind, Aufsicht und Busverantwortliche
+      const res = await base44.functions.invoke('getAufsichtenSicher', { termin_id: terminId, typ });
+      const body = res?.data || res;
+      const e = body?.eintraege || [];
+      const liste = await nurAktiveAuftraege((e || []).filter(x => (x.typ || 'ausfahrt') === typ));
       setEintraege(liste);
       // Wer hat bestätigt? IDs in Namen übersetzen, damit keine Roh-IDs im UI stehen.
       const ids = [...new Set(liste.flatMap(x => [x.eltern_bestaetigt_von, x.begleitung_bestaetigt_von]).filter(Boolean))];
