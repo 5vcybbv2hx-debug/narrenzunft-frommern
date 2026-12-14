@@ -32,10 +32,11 @@ Deno.serve(async (req) => {
 
     // Token-Hash verifizieren (Klartext wird nie gespeichert)
     const tokenHash = await hashToken(token);
-    const einstellungen = await base44.asServiceRole.entities.AppEinstellung.list();
-    const haesEinstellung = einstellungen.find(e =>
-      e.schluessel?.startsWith('haesgroup_') && e.wert_ids?.[0] === tokenHash
-    );
+    const treffer = await base44.asServiceRole.entities.AppEinstellung.filter({
+      schluessel: { $regex: '^haesgroup_' },
+      wert_ids: tokenHash,
+    });
+    const haesEinstellung = (treffer || [])[0];
 
     if (!haesEinstellung) {
       return Response.json({ error: "Invalid token" }, { status: 404 });

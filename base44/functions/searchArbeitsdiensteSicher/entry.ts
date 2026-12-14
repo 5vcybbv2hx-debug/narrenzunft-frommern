@@ -57,10 +57,11 @@ Deno.serve(async (req) => {
     // Elternkonto: eigene + Dienste der Kinder
     if (role === "elternkonto") {
       if (!myMitglied) return Response.json({ results: [] });
-      const verwandtschaften = await base44.entities.Verwandtschaft.filter({ mitglied_id: myMitglied.id });
-      const kinderIds = verwandtschaften
-        .filter(v => v.beziehung === "Kind")
-        .map(v => v.verwandter_id);
+      const verwandtschaften = await base44.entities.Verwandtschaft.filter({
+        mitglied_id: myMitglied.id,
+        beziehung: "Kind",
+      });
+      const kinderIds = verwandtschaften.map(v => v.verwandter_id);
 
       const familienMitgliederIds = [myMitglied.id, ...kinderIds];
       const myZuweisungen = allZuweisungen.filter(z => familienMitgliederIds.includes(z.mitglied_id));

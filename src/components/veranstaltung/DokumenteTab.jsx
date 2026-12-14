@@ -44,8 +44,11 @@ export default function DokumenteTab({ veranstaltung, isAdmin, veranstaltungsNam
   const loadDokumente = async () => {
     setLoading(true);
     try {
-      const docs = await base44.entities.VeranstaltungsDokument.filter({ veranstaltung_id: veranstaltung.id });
-      setDokumente(docs.sort((a, b) => new Date(b.created_date) - new Date(a.created_date)));
+      const docs = await base44.entities.VeranstaltungsDokument.filter(
+        { veranstaltung_id: veranstaltung.id },
+        { sort: '-created_date', limit: 5000 },
+      );
+      setDokumente(docs.items || docs);
     } catch (e) { console.error('Error:', e); }
     setLoading(false);
   };

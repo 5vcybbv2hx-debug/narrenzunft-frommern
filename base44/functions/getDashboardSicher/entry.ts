@@ -85,10 +85,12 @@ Deno.serve(async (req) => {
         .slice(0, 10);
     }
 
-    // Eigene Ehrungen laden
-    const ehrungen = await base44.asServiceRole.entities.Ehrung.filter({
-      mitglied_id: myMitglied.id,
-    });
+    // Eigene Ehrungen laden — die fünf ersten kommen direkt per Limit aus der Abfrage
+    const ehrungenPage = await base44.asServiceRole.entities.Ehrung.filter(
+      { mitglied_id: myMitglied.id },
+      { limit: 5 },
+    );
+    const ehrungen = ehrungenPage.items || ehrungenPage;
 
     return Response.json({
       erfolg: true,
@@ -96,7 +98,7 @@ Deno.serve(async (req) => {
       myMitglied,
       termine,
       dienste,
-      ehrungen: ehrungen.slice(0, 5),
+      ehrungen,
     });
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unknown error';

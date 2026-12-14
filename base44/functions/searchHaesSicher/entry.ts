@@ -53,10 +53,11 @@ Deno.serve(async (req) => {
     // Elternkonto: eigene Häs + Häs der Kinder
     if (role === "elternkonto") {
       if (!myMitglied) return Response.json({ results: [] });
-      const verwandtschaften = await base44.entities.Verwandtschaft.filter({ mitglied_id: myMitglied.id });
-      const kinderIds = verwandtschaften
-        .filter(v => v.beziehung === "Kind")
-        .map(v => v.verwandter_id);
+      const verwandtschaften = await base44.entities.Verwandtschaft.filter({
+        mitglied_id: myMitglied.id,
+        beziehung: "Kind",
+      });
+      const kinderIds = verwandtschaften.map(v => v.verwandter_id);
 
       const results = allHaes.filter(h =>
         (h.aktueller_besitzer_id === myMitglied.id || kinderIds.includes(h.aktueller_besitzer_id)) &&

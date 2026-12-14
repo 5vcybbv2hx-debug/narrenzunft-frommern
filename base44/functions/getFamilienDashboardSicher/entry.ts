@@ -112,18 +112,18 @@ Deno.serve(async (req) => {
 
     let haes = [], dienste = [], ausfahrten = [];
     try {
-      const alleHaes = await base44.asServiceRole.entities.Haes.list(500);
-      haes = alleHaes.filter(h => familienIds.includes(h.aktueller_besitzer_id));
+      haes = await base44.asServiceRole.entities.Haes.filter({
+        aktueller_besitzer_id: { $in: familienIds },
+      });
     } catch (e) { console.error('Haes laden:', e); }
 
-    try {
-      const alleDienste = await base44.asServiceRole.entities.Arbeitsdienst.list(500);
-      dienste = alleDienste.filter(d => familienIds.includes(d.mitglied_id));
-    } catch (e) { console.error('Dienste laden:', e); }
+    // Arbeitsdienste tragen keine Mitglieds-Zuordnung (kein Feld mitglied_id) —
+    // die frühere Filterung über familienIds konnte daher nie einen Dienst treffen.
 
     try {
-      const alleAusfahrten = await base44.asServiceRole.entities.AusfahrtAnmeldung.list(500);
-      ausfahrten = alleAusfahrten.filter(a => familienIds.includes(a.mitglied_id));
+      ausfahrten = await base44.asServiceRole.entities.AusfahrtAnmeldung.filter({
+        mitglied_id: { $in: familienIds },
+      });
     } catch (e) { console.error('Ausfahrten laden:', e); }
 
     const isAdmin = ['admin', 'vorstand', 'stellv_vorstand'].includes(user.role);

@@ -18,8 +18,11 @@ export default function NachrichtenInbox({ empfaengerId }) {
   const loadData = async () => {
     setLoading(true);
     try {
-      const n = await base44.entities.Nachricht.filter({ empfaenger_mitglied_id: empfaengerId });
-      const sorted = n.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+      const n = await base44.entities.Nachricht.filter(
+        { empfaenger_mitglied_id: empfaengerId },
+        { sort: '-created_date', limit: 5000 },
+      );
+      const sorted = n.items || n;
       setNachrichten(sorted);
       // Nur die tatsächlichen Absender laden
       const absenderIds = [...new Set(sorted.map(x => x.absender_mitglied_id).filter(Boolean))];

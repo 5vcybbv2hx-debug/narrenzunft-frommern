@@ -80,9 +80,12 @@ export default function BusfahrerInfo() {
       setVeranstaltung(v);
 
       // Bus-Anmeldungen laden
-      const teilnahmen = await base44.entities.Teilnahme.filter({ veranstaltung_id: v.id });
-      const busAnmeldungen = teilnahmen.filter(t => t.bus && ['Angemeldet', 'Bestätigt', 'Anwesend'].includes(t.status));
-      setBusfahrer(busAnmeldungen);
+      const busAnmeldungen = await base44.entities.Teilnahme.filter({
+        veranstaltung_id: v.id,
+        bus: true,
+        status: { $in: ['Angemeldet', 'Bestätigt', 'Anwesend'] },
+      });
+      setBusfahrer(busAnmeldungen || []);
 
       // Mitglieder für Namen laden
       const m = await base44.entities.Mitglied.list('nachname', 500);

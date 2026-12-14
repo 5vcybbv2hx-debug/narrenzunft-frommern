@@ -26,8 +26,10 @@ Deno.serve(async (req) => {
   if (!v) return Response.json({ error: 'Veranstaltung nicht gefunden' }, { status: 404 });
 
   // Alle angemeldeten Teilnahmen laden
-  const teilnahmen = await base44.asServiceRole.entities.Teilnahme.filter({ veranstaltung_id });
-  const aktiveTeilnahmen = teilnahmen.filter(t => t.status !== 'Abgesagt');
+  const aktiveTeilnahmen = await base44.asServiceRole.entities.Teilnahme.filter({
+    veranstaltung_id,
+    status: { $ne: 'Abgesagt' },
+  });
 
   if (aktiveTeilnahmen.length === 0) {
     return Response.json({ sent: 0, message: 'Keine angemeldeten Teilnehmer' });
