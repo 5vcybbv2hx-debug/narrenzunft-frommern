@@ -1,5 +1,19 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
+// Die Mitgliederliste (für Besitzer-Namen und Admin-Formulare) ist bei jedem
+// Aufruf identisch: 60 s im Modul zwischenspeichern statt erneut zu laden.
+const CACHE_MS = 60 * 1000;
+let mitgliederCache: any[] | null = null;
+let mitgliederCacheZeit = 0;
+
+async function ladeMitglieder(base44) {
+  if (mitgliederCache && Date.now() - mitgliederCacheZeit < CACHE_MS) return mitgliederCache;
+  const liste = await base44.asServiceRole.entities.Mitglied.list('nachname', 1000);
+  mitgliederCache = liste;
+  mitgliederCacheZeit = Date.now();
+  return liste;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -18,7 +32,7 @@ Deno.serve(async (req) => {
     const besitzerIds = [...new Set(haes.map(h => h.aktueller_besitzer_id).filter(Boolean))];
     let besitzerMap: Record<string, string> = {};
     if (besitzerIds.length > 0) {
-      const mitglieder = await base44.asServiceRole.entities.Mitglied.list('nachname', 1000);
+      const mitglieder = await ladeMitglieder(base44);
       for (const m of mitglieder) {
         besitzerMap[m.id] = `${m.vorname || ''} ${m.nachname || ''}`.trim();
       }
@@ -32,7 +46,7 @@ Deno.serve(async (req) => {
 
     if (isAdmin) {
       // Admin: zusätzlich volle Mitglieder-Liste für Formulare
-      const mitglieder = await base44.asServiceRole.entities.Mitglied.list('nachname', 1000);
+      const mitglieder = await ladeMitglieder(base44);
       return Response.json({
         erfolg: true,
         haes: haesWithName,

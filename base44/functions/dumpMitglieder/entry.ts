@@ -1,5 +1,19 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
+// Die Mitgliederliste ist für alle Aufrufe dieselbe: kurz (60 s) im Modul
+// zwischenspeichern, statt sie bei jedem Aufruf erneut zu laden.
+const CACHE_MS = 60 * 1000;
+let mitgliederCache: any[] | null = null;
+let mitgliederCacheZeit = 0;
+
+async function ladeMitglieder(base44) {
+  if (mitgliederCache && Date.now() - mitgliederCacheZeit < CACHE_MS) return mitgliederCache;
+  const liste = await base44.asServiceRole.entities.Mitglied.list(500);
+  mitgliederCache = liste;
+  mitgliederCacheZeit = Date.now();
+  return liste;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -11,7 +25,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Keine Berechtigung' }, { status: 403 });
     }
 
-    const allMembers = await base44.asServiceRole.entities.Mitglied.list(500);
+    const allMembers = await ladeMitglieder(base44);
     
     const result = allMembers.map(m => ({
       id: m.id,

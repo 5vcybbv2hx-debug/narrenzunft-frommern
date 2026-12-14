@@ -15,6 +15,23 @@
 const ROLLEN_MIT_ZUGRIFF = ["vorstand", "stellv_vorstand", "admin", "spartenleiter"];
 const ROLLEN_VERWALTUNG = ["vorstand", "stellv_vorstand", "admin"];
 
+/**
+ * Gruppenliste kurz (60 s) im Modul zwischenspeichern: Sie ist für alle Aufrufe
+ * dieselbe. Gecacht wird nur die gemeinsame Abfrage — die Berechtigungsprüfungen
+ * (Rolle, Trainer-Status, Mitglieds-Zuordnung) laufen unverändert davor.
+ */
+const GRUPPEN_CACHE_MS = 60 * 1000;
+let gruppenCache: any[] | null = null;
+let gruppenCacheZeit = 0;
+
+async function ladeAlleGruppen(base44) {
+  if (gruppenCache && Date.now() - gruppenCacheZeit < GRUPPEN_CACHE_MS) return gruppenCache;
+  const liste = await base44.asServiceRole.entities.Haesgruppe.list("name", 250);
+  gruppenCache = liste;
+  gruppenCacheZeit = Date.now();
+  return liste;
+}
+
 /** Nur eindeutig verknüpfte Logins dürfen Mitgliedsrechte übernehmen. */
 export async function findeMitgliedFuerLogin(base44, user) {
   if (user?.id) {
@@ -40,7 +57,7 @@ export async function istAktuellerSpartenleiter(base44, mitgliedId, mitglied = n
   // Trainer:innen sind in ihrer Gruppe verantwortlich, gehören aber nicht zum Ausschuss.
   const person = mitglied || (await base44.asServiceRole.entities.Mitglied.filter({ id: mitgliedId }))?.[0];
   if (person?.ist_trainer === true) return false;
-  const gruppen = await base44.asServiceRole.entities.Haesgruppe.list("name", 250);
+  const gruppen = await ladeAlleGruppen(base44);
   return (gruppen || []).some(g => g.aktiv !== false && (
     (Array.isArray(g.verantwortliche_ids) && g.verantwortliche_ids.includes(mitgliedId)) ||
     g.verantwortlicher_id === mitgliedId
