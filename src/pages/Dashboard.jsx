@@ -20,6 +20,7 @@ import VerleihAnfragenWidget from '@/components/dashboard/VerleihAnfragenWidget'
 import U18AuftraegeWidget from '@/components/dashboard/U18AuftraegeWidget';
 import HeuteKarte from '@/components/dashboard/HeuteKarte';
 import ElternAuftraegeWidget from '@/components/dashboard/ElternAuftraegeWidget';
+import OffeneAufsichtenWidget from '@/components/dashboard/OffeneAufsichtenWidget';
 import { AenderungsantraegeVerwaltung } from '@/components/mitglied/Aenderungsantraege';
 
 // ── Hilfsfunktionen ──────────────────────────────────────────────────────────
@@ -347,6 +348,7 @@ export default function Dashboard() {
       <div className="mb-4">
         <U18AuftraegeWidget />
         <HeuteKarte />
+        <OffeneAufsichtenWidget />
         <ElternAuftraegeWidget />
         <VerleihAnfragenWidget />
       </div>

@@ -201,6 +201,15 @@ export default function OffeneAufsichten() {
                     </p>
                   )}
 
+                  {!kind.geburtsdatum && (
+                    <p className="text-[11px] text-destructive mt-1">
+                      Geburtsdatum fehlt – die Prüfung auf unter 18 ist erst danach möglich.{' '}
+                      <Link to={`/mitglieder/${kind.id}`} className="underline">
+                        Im Profil ergänzen
+                      </Link>
+                    </p>
+                  )}
+
                   <div className="mt-2 flex flex-wrap gap-2">
                     {!g.ichAngemeldet && (
                       <button
