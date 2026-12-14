@@ -14,9 +14,17 @@ function escapeHtml(str) {
 }
 
 /**
- * Öffentliche Verleih-Anfrage (aufgerufen von der QR-Seite /verleih/:id — KEINE Authentifizierung).
- * Legt eine VerleihAnfrage an, benachrichtigt den Zuständigen + Vorstand in der App und per E-Mail.
- * Validiert alle Eingaben serverseitig; Honeypot-Feld wehrt Spam-Bots ab.
+ * Öffentliche Verleih-Anfrage (aufgerufen von der QR-Seite /verleih/:id — bewusst OHNE Login).
+ *
+ * Diese Function ist absichtlich anonym erreichbar: Externe (Vereine, Privatpersonen)
+ * fordern über den QR-Code am Gegenstand Leihgeräte an und haben kein App-Konto.
+ * Ein Login-Check würde den kompletten Verleih-Ablauf abschalten. Statt einer
+ * Identitätsprüfung wird der Aufruf deshalb inhaltlich geprüft:
+ *   - Honeypot-Feld (Bots)
+ *   - app-weit max. 8 Anfragen/Stunde, je Gegenstand max. 3 offene Anfragen/Stunde
+ *   - Doppelsendung-Block (gleicher Name + Telefon innerhalb 15 Minuten)
+ *   - der Gegenstand muss existieren, aktiv und ausdrücklich verleihbar sein
+ *   - alle Eingaben serverseitig validiert und in E-Mails HTML-escaped
  */
 Deno.serve(async (req) => {
   try {
@@ -70,6 +78,19 @@ Deno.serve(async (req) => {
     const a = treffer?.[0];
     if (!a || a.aktiv === false || !a.verleihbar) {
       return Response.json({ error: 'Dieser Gegenstand ist nicht für den Verleih freigegeben.' }, { status: 404 });
+    }
+
+    // Zusätzlicher Schutz gegen gezieltes Fluten eines einzelnen Gegenstands:
+    // höchstens 3 offene Anfragen je Gegenstand pro Stunde.
+    const offenAmGegenstand = await base44.asServiceRole.entities.VerleihAnfrage
+      .filter({ ausruestung_id: a.id, status: 'Offen' })
+      .catch(() => []);
+    const neuAmGegenstand = (offenAmGegenstand || [])
+      .filter((r) => (r.created_date || '') >= letzteStunde).length;
+    if (neuAmGegenstand >= 3) {
+      return Response.json({
+        error: 'Für diesen Gegenstand liegen bereits mehrere offene Anfragen vor. Bitte später erneut versuchen oder direkt bei der Narrenzunft melden.',
+      }, { status: 429 });
     }
 
     // Anfrage speichern
