@@ -22,6 +22,7 @@ function escapeHtml(str) {
  * Identitätsprüfung wird der Aufruf deshalb inhaltlich geprüft:
  *   - Honeypot-Feld (Bots)
  *   - app-weit max. 8 Anfragen/Stunde, je Gegenstand max. 3 offene Anfragen/Stunde
+ *   - je Absender max. 2 Anfragen/Stunde (IP nur als gekürzter SHA-256-Hash gespeichert)
  *   - Doppelsendung-Block (gleicher Name + Telefon innerhalb 15 Minuten)
  *   - der Gegenstand muss existieren, aktiv und ausdrücklich verleihbar sein
  *   - alle Eingaben serverseitig validiert und in E-Mails HTML-escaped
@@ -66,6 +67,28 @@ Deno.serve(async (req) => {
       }, { status: 429 });
     }
 
+    // Missbrauchsbremse je Absender: höchstens 2 Anfragen pro Stunde. Damit kann
+    // eine einzelne Quelle die Vorstands-Mailbox nicht gezielt fluten, auch wenn
+    // sie Namen und Telefonnummern durchwechselt. Die IP wird nie im Klartext
+    // gespeichert, sondern nur als gekürzter SHA-256-Hash.
+    const ipRoh = String(
+      req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || '',
+    ).split(',')[0].trim();
+    let ipHash = '';
+    if (ipRoh) {
+      const roh = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('verleih:' + ipRoh));
+      ipHash = Array.from(new Uint8Array(roh))
+        .map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+      const vonQuelle = await base44.asServiceRole.entities.VerleihAnfrage
+        .filter({ ip_hash: ipHash }).catch(() => []);
+      const anzahlQuelle = (vonQuelle || []).filter((r) => (r.created_date || '') >= letzteStunde).length;
+      if (anzahlQuelle >= 2) {
+        return Response.json({
+          error: 'Von diesem Gerät liegen bereits mehrere Anfragen vor. Bitte später erneut versuchen oder direkt bei der Narrenzunft melden.',
+        }, { status: 429 });
+      }
+    }
+
     // Minimaler Missbrauchsschutz: gleiche Anfrage (Name+Telefon) in letzter Stunde blockieren
     const kuerzlich = await base44.asServiceRole.entities.VerleihAnfrage.filter({ name: n, telefon: tel });
     const vor15Min = new Date(Date.now() - 15 * 60 * 1000).toISOString();
@@ -104,6 +127,7 @@ Deno.serve(async (req) => {
       bis_datum,
       zweck: String(zweck || '').trim().slice(0, 400),
       status: 'Offen',
+      ip_hash: ipHash,
     });
 
     // Empfänger bestimmen: Zuständiger + Vorstand. Die Rolle kommt aus dem

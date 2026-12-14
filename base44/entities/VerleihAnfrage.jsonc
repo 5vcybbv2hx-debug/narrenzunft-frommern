@@ -58,6 +58,10 @@
     "antwort_notiz": {
       "type": "string",
       "description": "Notiz zur Entscheidung (z.B. Begr\u00fcndung, Auflagen)"
+    },
+    "ip_hash": {
+      "type": "string",
+      "description": "Gek\u00fcrzter SHA-256-Hash der Absender-IP als Missbrauchsbremse (kein Klartext gespeichert)"
     }
   },
   "description": {
