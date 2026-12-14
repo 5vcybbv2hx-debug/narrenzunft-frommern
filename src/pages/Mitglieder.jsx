@@ -224,7 +224,7 @@ export default function Mitglieder() {
     }
     if (!rows.length) { toast.error('Keine Mitglieder zum Export ausgewählt.'); return; }
     // xlsx lazy: ~400 KB laden erst beim Export-Klick
-    const XLSX = await import('xlsx').then(m => m.default ?? m);
+    const XLSX = await import('@e965/xlsx').then(m => m.default ?? m);
     const ws = XLSX.utils.json_to_sheet(rows);
     // Spaltenbreiten
     ws['!cols'] = Object.keys(rows[0] || {}).map((k) => ({ wch: Math.max(k.length, 12) }));

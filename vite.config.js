@@ -61,7 +61,7 @@ export default defineConfig({
       'clsx', 'tailwind-merge', 'cmdk', 'react-leaflet', 'react-day-picker',
       'react-markdown', 'sonner', 'react-hot-toast', 'vaul', 'canvas-confetti',
       'html2canvas', 'jspdf', 'input-otp', 'embla-carousel-react',
-      'react-resizable-panels', 'next-themes', 'xlsx',
+      'react-resizable-panels', 'next-themes', '@e965/xlsx',
       '@base44/sdk', '@base44/sdk/dist/utils/axios-client',
     ],
   },
