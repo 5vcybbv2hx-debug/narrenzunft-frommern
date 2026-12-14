@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { istElternVon } from '../../shared/mitgliedBerechtigung.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -43,10 +44,9 @@ Deno.serve(async (req) => {
     }
     // Elternkonto: eigene Kinder
     else if (isEltern && eigenMitglied) {
-      const verwandtschaften = await base44.asServiceRole.entities.Verwandtschaft.filter({ 
-        mitglied_id: eigenMitglied.id 
-      });
-      const isFamilienMitglied = verwandtschaften.some(v => v.verwandter_id === mitglied_id);
+      // Nur verwaltungsseitig gepflegte (oder über familie_id bestätigte)
+      // Verwandtschaften zählen — selbst angelegte Zeilen sind fälschbar.
+      const isFamilienMitglied = await istElternVon(base44, eigenMitglied.id, mitglied_id, user.id);
       if (isFamilienMitglied) {
         darfSehen = true;
         darfSensitiveSehen = false; // Kinderdaten, aber nicht alle Bankdaten
@@ -54,8 +54,15 @@ Deno.serve(async (req) => {
     }
     // Spartenleiter: nur minimale Daten von Sparte-Mitgliedern
     else if (isSpartenleiter && eigenMitglied) {
-      const spartenIds = eigenMitglied.spartenleiter_haesgruppen_ids || [];
-      const istInSpartenleiterSparte = zielMitglied.haesgruppen_ids?.some(id => spartenIds.includes(id));
+      // Gruppen-Verantwortung serverseitig aus der Haesgruppe prüfen — das Feld
+      // spartenleiter_haesgruppen_ids am Mitglied ist selbst beschreibbar.
+      const gruppen = await base44.asServiceRole.entities.Haesgruppe.list('name', 250).catch(() => []);
+      const meineGruppen = (gruppen || [])
+        .filter(g => (Array.isArray(g.verantwortliche_ids) && g.verantwortliche_ids.includes(eigenMitglied.id))
+          || g.verantwortlicher_id === eigenMitglied.id)
+        .map(g => g.id);
+      const istInSpartenleiterSparte = meineGruppen.includes(zielMitglied.haesgruppe_id) ||
+        (zielMitglied.haesgruppen_ids || []).some(id => meineGruppen.includes(id));
       if (istInSpartenleiterSparte) {
         darfSehen = true;
         darfSensitiveSehen = false;

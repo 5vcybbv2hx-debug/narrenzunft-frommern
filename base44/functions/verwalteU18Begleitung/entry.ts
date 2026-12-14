@@ -1,5 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.49";
-import { loeseMeinMitglied, istVerwaltung, istElternVon } from "../../shared/mitgliedBerechtigung.ts";
+import { loeseMeinMitglied, istVerwaltung, istElternVon, istVertrauenswuerdigVerwandt } from "../../shared/mitgliedBerechtigung.ts";
 import { sendePush } from "../../shared/pushSenden.ts";
 
 /**
@@ -43,18 +43,28 @@ export default async function (req) {
       return m ? `${m.vorname || ""} ${m.nachname || ""}`.trim() : "";
     }
 
-    /** Mitglieds-IDs der Kinder eines Mitglieds (beide Richtungen). */
+    /**
+     * Mitglieds-IDs der Kinder eines Mitglieds (beide Richtungen) — ausschließlich
+     * über vertrauenswürdige Verwandtschafts-Zeilen. Selbst angelegte Zeilen sind
+     * kein Rechte-Nachweis, sonst könnte jeder fremde Erziehungsaufträge löschen.
+     */
     async function kindIdsVon(mitgliedId) {
       if (!mitgliedId) return [];
       const [hin, zurueck] = await Promise.all([
         S.Verwandtschaft.filter({ mitglied_id: mitgliedId }).catch(() => []),
         S.Verwandtschaft.filter({ verwandter_id: mitgliedId }).catch(() => []),
       ]);
-      const ids = [
+      const kandidaten = [
         ...(hin || []).filter(v => (v.beziehung || "").toLowerCase().includes("kind")).map(v => v.verwandter_id),
         ...(zurueck || []).filter(v => (v.beziehung || "").toLowerCase().includes("elternteil")).map(v => v.mitglied_id),
       ].filter(Boolean);
-      return [...new Set(ids)];
+      const geprueft = [];
+      for (const id of [...new Set(kandidaten)]) {
+        if (await istVertrauenswuerdigVerwandt(base44, mitgliedId, id, ["Kind", "Elternteil"], user.id)) {
+          geprueft.push(id);
+        }
+      }
+      return geprueft;
     }
 
     /**

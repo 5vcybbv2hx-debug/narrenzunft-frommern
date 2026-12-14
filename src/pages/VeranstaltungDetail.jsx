@@ -261,7 +261,11 @@ export default function VeranstaltungDetail() {
   const handleGenerateToken = async () => {
     setGeneratingToken(true);
     try {
-      const token = Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10);
+      // Kryptografisch sicherer Token: Math.random ist vorhersagbar und taugt
+      // nicht als Zugangsschutz für die öffentliche /busfahrer/:token-Seite.
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      const token = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
       await base44.entities.Veranstaltung.update(veranstaltung.id, { busfahrer_token: token });
       setVeranstaltung(prev => ({ ...prev, busfahrer_token: token }));
     } catch (e) { console.error('Error:', e); }

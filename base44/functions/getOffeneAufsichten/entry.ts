@@ -22,7 +22,9 @@ export default async function (req) {
     let mein = (await S.Mitglied.filter({ user_id: user.id }))?.[0] || null;
     if (!mein && user.email) {
       const perMail = await S.Mitglied.filter({ email: user.email });
-      if (perMail?.length === 1) mein = perMail[0];
+      // Nur freie Profile oder das eigene Konto — nie ein fremd verknüpftes Profil.
+      const frei = (perMail || []).filter((m) => !m.user_id || m.user_id === user.id);
+      if (frei.length === 1) mein = frei[0];
     }
     if (!mein) {
       return Response.json({ erfolg: true, mein: null, anzahl: 0, gruppen: [] });

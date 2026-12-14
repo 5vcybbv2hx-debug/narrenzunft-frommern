@@ -45,7 +45,13 @@ Deno.serve(async (req) => {
     }
 
     if (isSpartenleiter && myMitglied) {
-      const spartenIds = myMitglied.spartenleiter_haesgruppen_ids || [];
+      // Gruppen-Verantwortung serverseitig aus der Haesgruppe prüfen — das Feld
+      // spartenleiter_haesgruppen_ids am Mitglied ist selbst beschreibbar.
+      const gruppen = await base44.asServiceRole.entities.Haesgruppe.list('name', 250).catch(() => []);
+      const spartenIds = (gruppen || [])
+        .filter(g => (Array.isArray(g.verantwortliche_ids) && g.verantwortliche_ids.includes(myMitglied.id))
+          || g.verantwortlicher_id === myMitglied.id)
+        .map(g => g.id);
       const [alleDienste, allZuweisungen, mitgliederResp, veranstaltungen] = await Promise.all([
         base44.asServiceRole.entities.Arbeitsdienst.list('-datum', 300),
         base44.asServiceRole.entities.ArbeitsdienstZuweisung.list('-created_date', 1000),
@@ -58,12 +64,22 @@ Deno.serve(async (req) => {
 
       // Nur Mitglieder der eigenen Sparten (plus im eigenen Dienst eingeteilte
       // Personen) — nicht die komplette Vereinsliste mit Adress- und Kontaktdaten.
+      // Nur die Felder, die die Dienstplanung braucht — keine Adress-, Notfall-
+      // oder Bankdaten ganzer Sparten.
       const mitglieder = (mitgliederResp || []).filter(m =>
         m.id === myMitglied.id ||
         (m.haesgruppe_id && spartenIds.includes(m.haesgruppe_id)) ||
         (Array.isArray(m.haesgruppen_ids) && m.haesgruppen_ids.some(id => spartenIds.includes(id))) ||
         zuweisungen.some(z => z.mitglied_id === m.id)
-      );
+      ).map(m => ({
+        id: m.id,
+        vorname: m.vorname,
+        nachname: m.nachname,
+        user_id: m.user_id,
+        mitgliedsstatus: m.mitgliedsstatus,
+        haesgruppe_id: m.haesgruppe_id,
+        haesgruppen_ids: m.haesgruppen_ids,
+      }));
 
       return Response.json({
         erfolg: true,

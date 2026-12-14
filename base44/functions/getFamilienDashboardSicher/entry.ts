@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { istVertrauenswuerdigeZeile } from '../../shared/mitgliedBerechtigung.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -36,16 +37,17 @@ Deno.serve(async (req) => {
       verwandtschaftenReverse = await base44.asServiceRole.entities.Verwandtschaft.filter({ verwandter_id: selbst.id });
     } catch (e) { console.error('Verwandtschaft reverse:', e); }
 
-    // Combine all relationships
+    // Combine all relationships (die Zeile wird mitgeführt: nur vertrauenswürdige
+    // Zeilen zählen — selbst angelegte Verwandtschaften sind kein Rechte-Nachweis).
     const alleBeziehungen = [];
     for (const v of verwandtschaftenDirect) {
-      alleBeziehungen.push({ verwandterId: v.verwandter_id, beziehung: v.beziehung });
+      alleBeziehungen.push({ zeile: v, verwandterId: v.verwandter_id, beziehung: v.beziehung });
     }
     for (const v of verwandtschaftenReverse) {
       let reverseBeziehung = v.beziehung;
       if (v.beziehung === 'Kind') reverseBeziehung = 'Elternteil';
       else if (v.beziehung === 'Elternteil') reverseBeziehung = 'Kind';
-      alleBeziehungen.push({ verwandterId: v.mitglied_id, beziehung: reverseBeziehung });
+      alleBeziehungen.push({ zeile: v, verwandterId: v.mitglied_id, beziehung: reverseBeziehung });
     }
 
     // Fetch all related members
@@ -58,23 +60,51 @@ Deno.serve(async (req) => {
       } catch (e) { console.error('Verwandter Mitglied:', e); }
     }
 
+    /**
+     * Nur die Felder, die das Familien-Dashboard wirklich anzeigt.
+     * Adresse, Notizen, Notfallkontakt und Bank-/SEPA-Felder bleiben draußen.
+     */
+    const oeffentlich = (m) => m ? ({
+      id: m.id,
+      vorname: m.vorname,
+      nachname: m.nachname,
+      geburtsdatum: m.geburtsdatum,
+      mitgliedsstatus: m.mitgliedsstatus,
+      haesgruppe_id: m.haesgruppe_id,
+      haesgruppen_ids: m.haesgruppen_ids,
+      telefon: m.telefon,
+      email: m.email,
+      profilbild_url: m.profilbild_url,
+    }) : null;
+
+    /**
+     * Von der Verwaltung gepflegt oder gemeinsame familie_id — sonst nicht
+     * vertrauenswürdig. Die Verwaltung pflegt die Verwandtschaften selbst und
+     * darf ohnehin alle Mitglieder sehen.
+     */
+    const istVerwaltung = ['admin', 'vorstand', 'stellv_vorstand'].includes(user.role);
+    const vertrauenswuerdig = (b) => {
+      const partner = verwandteMitglieder.find(m => m.id === b.verwandterId);
+      if (!partner) return false;
+      return istVerwaltung || istVertrauenswuerdigeZeile(b.zeile, selbst, partner, user.id);
+    };
+
     // Categorize by relationship type
-    const ehepartner = alleBeziehungen
-      .filter(b => b.beziehung === 'Ehepartner/in')
-      .map(b => verwandteMitglieder.find(m => m.id === b.verwandterId))
-      .filter(Boolean)[0] || null;
+    const ehepartner = oeffentlich(verwandteMitglieder.find(m =>
+      alleBeziehungen.some(b => b.beziehung === 'Ehepartner/in' && b.verwandterId === m.id && vertrauenswuerdig(b))
+    ));
 
     const kinder = alleBeziehungen
-      .filter(b => b.beziehung === 'Kind')
-      .map(b => verwandteMitglieder.find(m => m.id === b.verwandterId))
+      .filter(b => b.beziehung === 'Kind' && vertrauenswuerdig(b))
+      .map(b => oeffentlich(verwandteMitglieder.find(m => m.id === b.verwandterId)))
       .filter(Boolean);
 
     const verwandte = alleBeziehungen
-      .filter(b => !['Ehepartner/in', 'Kind'].includes(b.beziehung))
-      .map(b => ({
-        ...verwandteMitglieder.find(m => m.id === b.verwandterId),
-        beziehung: b.beziehung
-      }))
+      .filter(b => !['Ehepartner/in', 'Kind'].includes(b.beziehung) && vertrauenswuerdig(b))
+      .map(b => {
+        const m = oeffentlich(verwandteMitglieder.find(x => x.id === b.verwandterId));
+        return m ? { ...m, beziehung: b.beziehung } : null;
+      })
       .filter(Boolean);
 
     // Get haes, dienste, ausfahrten for the family
