@@ -21,6 +21,7 @@ import U18AuftraegeWidget from '@/components/dashboard/U18AuftraegeWidget';
 import HeuteKarte from '@/components/dashboard/HeuteKarte';
 import ElternAuftraegeWidget from '@/components/dashboard/ElternAuftraegeWidget';
 import OffeneAufsichtenWidget from '@/components/dashboard/OffeneAufsichtenWidget';
+import FahrplanLueckenWidget from '@/components/dashboard/FahrplanLueckenWidget';
 import { AenderungsantraegeVerwaltung } from '@/components/mitglied/Aenderungsantraege';
 
 // ── Hilfsfunktionen ──────────────────────────────────────────────────────────
@@ -349,6 +350,7 @@ export default function Dashboard() {
         <U18AuftraegeWidget />
         <HeuteKarte />
         <OffeneAufsichtenWidget />
+        <FahrplanLueckenWidget />
         <ElternAuftraegeWidget />
         <VerleihAnfragenWidget />
       </div>
