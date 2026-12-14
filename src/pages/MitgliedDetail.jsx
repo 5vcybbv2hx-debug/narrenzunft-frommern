@@ -246,8 +246,11 @@ export default function MitgliedDetail() {
           try {
             const meinMitglied = await base44.entities.Mitglied.filter({ user_id: user.id });
             if (meinMitglied && meinMitglied.length > 0) {
-              const meineVerwandten = await base44.entities.Verwandtschaft.filter({ mitglied_id: meinMitglied[0].id });
-              meineKinderIds = meineVerwandten.filter(v => v.beziehung === 'Kind').map(v => v.verwandter_id);
+              const meineKinder = await base44.entities.Verwandtschaft.filter({
+                mitglied_id: meinMitglied[0].id,
+                beziehung: 'Kind',
+              });
+              meineKinderIds = meineKinder.map(v => v.verwandter_id);
               istMeinKind = meineKinderIds.includes(m[0].id);
               setIstKindVonMir(istMeinKind);
 
