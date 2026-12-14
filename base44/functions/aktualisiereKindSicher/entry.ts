@@ -71,10 +71,15 @@ Deno.serve(async (req) => {
         const meineGruppen = new Set();
         if (selbst.spartenleiter_haesgruppe_id) meineGruppen.add(selbst.spartenleiter_haesgruppe_id);
         for (const g of (selbst.spartenleiter_haesgruppen_ids || [])) if (g) meineGruppen.add(g);
-        const alleGruppen = await base44.asServiceRole.entities.Haesgruppe.list();
-        const verantwortet = (alleGruppen || [])
-          .filter(g => (g.verantwortliche_ids || []).includes(selbst.id) || g.verantwortlicher_id === selbst.id)
-          .map(g => g.id);
+        // Nur die Gruppen lesen, für die diese Person verantwortlich ist,
+        // statt alle Gruppen zu laden und erst im Code zu filtern.
+        const verantworteteGruppen = await base44.asServiceRole.entities.Haesgruppe.filter({
+          $or: [
+            { verantwortlicher_id: selbst.id },
+            { verantwortliche_ids: selbst.id },
+          ],
+        });
+        const verantwortet = (verantworteteGruppen || []).map(g => g.id);
         verantwortet.forEach(g => meineGruppen.add(g));
 
         const zielGruppe = kind.haesgruppe_id || '';

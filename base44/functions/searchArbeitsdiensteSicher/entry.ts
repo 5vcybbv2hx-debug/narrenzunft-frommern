@@ -19,10 +19,9 @@ Deno.serve(async (req) => {
     }
 
     const searchTerm = query.toLowerCase();
-    const [allDienste, allMitglieder, allZuweisungen] = await Promise.all([
+    const [allDienste, allMitglieder] = await Promise.all([
       base44.entities.Arbeitsdienst.list("datum", 1000),
       base44.entities.Mitglied.list("nachname", 1000),
-      base44.entities.ArbeitsdienstZuweisung.list(),
     ]);
 
     const myMitglieder = allMitglieder.filter(m => m.user_id === user.id);
@@ -43,7 +42,9 @@ Deno.serve(async (req) => {
     // Normal-Mitglied: nur eigene Zuweisungen
     if (role === "mitglied") {
       if (!myMitglied) return Response.json({ results: [] });
-      const myZuweisungen = allZuweisungen.filter(z => z.mitglied_id === myMitglied.id);
+      const myZuweisungen = await base44.entities.ArbeitsdienstZuweisung.filter({
+        mitglied_id: myMitglied.id,
+      });
       const myDienstIds = new Set(myZuweisungen.map(z => z.arbeitsdienst_id));
 
       const results = allDienste.filter(d =>
@@ -64,7 +65,9 @@ Deno.serve(async (req) => {
       const kinderIds = verwandtschaften.map(v => v.verwandter_id);
 
       const familienMitgliederIds = [myMitglied.id, ...kinderIds];
-      const myZuweisungen = allZuweisungen.filter(z => familienMitgliederIds.includes(z.mitglied_id));
+      const myZuweisungen = await base44.entities.ArbeitsdienstZuweisung.filter({
+        mitglied_id: { $in: familienMitgliederIds },
+      });
       const myDienstIds = new Set(myZuweisungen.map(z => z.arbeitsdienst_id));
 
       const results = allDienste.filter(d =>

@@ -21,6 +21,18 @@ const tageBis = (iso) => {
   return Math.round((d - h) / 86400000);
 };
 
+/** Liest eine Abfrage seitenweise über den Cursor, statt alles auf einmal zu laden. */
+async function ladeAlleSeiten(abfrage) {
+  const alle = [];
+  let cursor;
+  do {
+    const seite = await abfrage(cursor);
+    alle.push(...(seite.items || []));
+    cursor = seite.has_more ? seite.next_cursor : undefined;
+  } while (cursor);
+  return alle;
+}
+
 export default function InternerBedarf() {
   const { user } = useAuth();
   const canManage = kannShopVerwalten(user);
@@ -45,7 +57,9 @@ export default function InternerBedarf() {
     try {
       // Alle unabhängigen Abfragen parallel statt sequenziell (Wasserfall)
       const [rundenRes, artikelRes, gruppenRes, profRes] = await Promise.all([
-        base44.entities.Bestellrunde.filter({}, '-created_date'),
+        ladeAlleSeiten((cursor) => base44.entities.Bestellrunde.filter(
+          {}, { sort: '-created_date', limit: 100, ...(cursor ? { cursor } : {}) },
+        )),
         base44.entities.InternerArtikel.filter({}, 'sortierung'),
         base44.entities.Haesgruppe.list('name', 200),
         user?.id ? base44.entities.Mitglied.filter({ user_id: user.id }) : Promise.resolve([]),
@@ -60,7 +74,11 @@ export default function InternerBedarf() {
       // Abhängige Abfragen parallel
       const [meineRes, alleRes] = await Promise.all([
         p ? base44.entities.InterneBestellung.filter({ mitglied_id: p.id }) : Promise.resolve([]),
-        canSeeOverview ? base44.entities.InterneBestellung.filter({}, '-created_date') : Promise.resolve([]),
+        canSeeOverview
+          ? ladeAlleSeiten((cursor) => base44.entities.InterneBestellung.filter(
+              {}, { sort: '-created_date', limit: 100, ...(cursor ? { cursor } : {}) },
+            ))
+          : Promise.resolve([]),
       ]);
       setMeine(meineRes || []);
       setAlle(alleRes || []);
