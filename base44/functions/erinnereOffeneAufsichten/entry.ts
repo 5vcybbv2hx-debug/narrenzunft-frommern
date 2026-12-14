@@ -12,6 +12,16 @@ import { istVerwaltung } from '../../shared/mitgliedBerechtigung.ts';
  */
 const APP_URL = 'https://narrenzunft-frommern.base44.app';
 
+/** Maskiert dynamische Werte für den HTML-Mail-Body (Schutz vor Inhalts-Injektion). */
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function datumKurz(iso) {
   if (!iso) return '';
   const d = String(iso).slice(0, 10).split('-');
@@ -83,10 +93,10 @@ export default async function (req) {
               from_name: 'Narrenzunft Frommern',
               body: `
                 <div style="font-family:Arial,sans-serif;font-size:15px;color:#111">
-                  <p>Hallo ${eltern.vorname || ''},</p>
+                  <p>Hallo ${escapeHtml(eltern.vorname || '')},</p>
                   <p>für folgende Ausfahrten ist dein Kind angemeldet, aber es ist noch keine
                   Aufsicht eingetragen:</p>
-                  <p style="margin:12px 0;padding:12px;background:#f5f5f5;border-radius:8px;white-space:pre-line">${zeilen}</p>
+                  <p style="margin:12px 0;padding:12px;background:#f5f5f5;border-radius:8px;white-space:pre-line">${escapeHtml(zeilen)}</p>
                   <p>Du kannst es in zwei Minuten erledigen: entweder selbst mitfahren oder eine
                   volljährige Aufsichtsperson eintragen.</p>
                   <p><a href="${APP_URL}/offene-aufsichten"

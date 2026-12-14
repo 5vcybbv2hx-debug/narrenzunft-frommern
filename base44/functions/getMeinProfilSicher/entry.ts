@@ -18,10 +18,12 @@ Deno.serve(async (req) => {
     const byUserId = await base44.asServiceRole.entities.Mitglied.filter({ user_id: user.id });
     if (byUserId.length > 0) { mitglied = byUserId[0]; }
 
-    // 2. Versuch: exakte Email-Übereinstimmung
+    // 2. Versuch: exakte Email-Übereinstimmung — nur freie Profile oder das eigene.
+    //    Ein bereits mit einem anderen Login verknüpftes Profil darf nie übernommen werden.
     if (!mitglied && user.email) {
       const byEmail = await base44.asServiceRole.entities.Mitglied.filter({ email: user.email });
-      if (byEmail.length > 0) { mitglied = byEmail[0]; }
+      const frei = (byEmail || []).filter(m => !m.user_id || m.user_id === user.id);
+      if (frei.length > 0) { mitglied = frei[0]; }
     }
 
     // 3. Versuch: case-insensitive Email (Auth-Provider → lowercase, DB → mixed case)
@@ -30,7 +32,8 @@ Deno.serve(async (req) => {
       // nur die Standardseite – Profile weiter hinten wurden sonst nicht gefunden).
       const all = await ladeAlleMitglieder(base44.asServiceRole);
       const norm = String(user.email).trim().toLowerCase();
-      mitglied = all.find(m => m.email && m.email.trim().toLowerCase() === norm);
+      mitglied = all.find(m => m.email && m.email.trim().toLowerCase() === norm
+        && (!m.user_id || m.user_id === user.id));
     }
 
     // Namens-Matching bewusst entfernt — Sicherheitsrisiko: ein Angreifer konnte sich

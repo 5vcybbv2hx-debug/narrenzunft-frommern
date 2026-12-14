@@ -41,20 +41,46 @@ export function istVorstand(user) {
   return VORSTAND_ROLEN.includes(user?.role);
 }
 
-/** Ist elternMitgliedId ein (Verwandtschaft-)Elternteil von kindMitgliedId? */
-export async function istElternVon(base44, elternMitgliedId, kindMitgliedId) {
-  if (!elternMitgliedId || !kindMitgliedId) return false;
+/**
+ * Verwandtschafts-Zeilen kann jedes Mitglied selbst anlegen (RLS: eigene Datensätze).
+ * Eine selbst erzeugte Zeile ist deshalb KEIN Rechte-Nachweis — sonst könnte sich
+ * jeder ein fremdes Mitglied als „Kind" eintragen und dessen Profil übernehmen.
+ * Vertrauenswürdig ist eine Zeile nur, wenn sie NICHT vom Aufrufer stammt
+ * (created_by_id ≠ Aufrufer, z. B. von der Verwaltung gepflegt) oder wenn beide
+ * Profile dieselbe, verwaltungsseitig gepflegte familie_id teilen.
+ */
+export function istVertrauenswuerdigeZeile(zeile, mitgliedA, mitgliedB, callerUserId) {
+  if (!zeile) return false;
+  if (mitgliedA?.familie_id && mitgliedA.familie_id === mitgliedB?.familie_id) return true;
+  if (callerUserId && zeile.created_by_id && zeile.created_by_id !== callerUserId) return true;
+  return false;
+}
+
+/** Verwandtschaft in beide Richtungen prüfen — ausschließlich mit vertrauenswürdigen Zeilen. */
+export async function istVertrauenswuerdigVerwandt(base44, aId, bId, erlaubteBeziehungen, callerUserId) {
+  if (!aId || !bId) return false;
+  const S = base44.asServiceRole.entities;
   try {
-    const [direkt, umgekehrt] = await Promise.all([
-      base44.asServiceRole.entities.Verwandtschaft.filter({ mitglied_id: elternMitgliedId }),
-      base44.asServiceRole.entities.Verwandtschaft.filter({ mitglied_id: kindMitgliedId }),
+    const [a, b, direkt, umgekehrt] = await Promise.all([
+      S.Mitglied.get(aId).catch(() => null),
+      S.Mitglied.get(bId).catch(() => null),
+      S.Verwandtschaft.filter({ mitglied_id: aId }).catch(() => []),
+      S.Verwandtschaft.filter({ mitglied_id: bId }).catch(() => []),
     ]);
-    return (direkt || []).some(v => v.verwandter_id === kindMitgliedId && v.beziehung === "Kind")
-      || (umgekehrt || []).some(v => v.verwandter_id === elternMitgliedId && v.beziehung === "Elternteil");
+    const treffer = [
+      ...(direkt || []).filter(v => v.verwandter_id === bId && erlaubteBeziehungen.includes(v.beziehung)),
+      ...(umgekehrt || []).filter(v => v.verwandter_id === aId && erlaubteBeziehungen.includes(v.beziehung)),
+    ];
+    return treffer.some(v => istVertrauenswuerdigeZeile(v, a, b, callerUserId));
   } catch (e) {
-    console.error("istElternVon:", e);
+    console.error("istVertrauenswuerdigVerwandt:", e);
     return false;
   }
+}
+
+/** Ist elternMitgliedId ein GEPRÜFTES Elternteil von kindMitgliedId? */
+export async function istElternVon(base44, elternMitgliedId, kindMitgliedId, callerUserId) {
+  return istVertrauenswuerdigVerwandt(base44, elternMitgliedId, kindMitgliedId, ["Kind", "Elternteil"], callerUserId);
 }
 
 /**
@@ -66,7 +92,7 @@ export async function darfMitgliedVollSehn(base44, user, meinMitglied, zielMitgl
   if (istVerwaltung(user)) return { darf: true, darfSensitive: true };
   if (meinMitglied && meinMitglied.id === zielMitgliedId) return { darf: true, darfSensitive: true };
   if (meinMitglied) {
-    const isParent = await istElternVon(base44, meinMitglied.id, zielMitgliedId);
+    const isParent = await istElternVon(base44, meinMitglied.id, zielMitgliedId, user?.id);
     if (isParent) return { darf: true, darfSensitive: false };
   }
   return { darf: false, darfSensitive: false };

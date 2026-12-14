@@ -47,6 +47,17 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Ungültige E-Mail-Adresse.' }, { status: 400 });
     }
 
+    // Missbrauchsschutz: höchstens 8 Anfragen pro Stunde app-weit. Verhindert, dass
+    // jemand mit wechselnden Namen/Telefonnummern die Vorstands-Mailbox flutet.
+    const letzteStunde = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const neueste = await base44.asServiceRole.entities.VerleihAnfrage.list('-created_date', 30).catch(() => []);
+    const inStunde = (neueste || []).filter((r) => (r.created_date || '') >= letzteStunde).length;
+    if (inStunde >= 8) {
+      return Response.json({
+        error: 'Es liegen gerade viele Anfragen vor. Bitte später erneut versuchen oder direkt bei der Narrenzunft melden.',
+      }, { status: 429 });
+    }
+
     // Minimaler Missbrauchsschutz: gleiche Anfrage (Name+Telefon) in letzter Stunde blockieren
     const kuerzlich = await base44.asServiceRole.entities.VerleihAnfrage.filter({ name: n, telefon: tel });
     const vor15Min = new Date(Date.now() - 15 * 60 * 1000).toISOString();
@@ -74,7 +85,9 @@ Deno.serve(async (req) => {
       status: 'Offen',
     });
 
-    // Empfänger bestimmen: Zuständiger + Vorstand (app_rolle vorstand/stellv_vorstand/admin)
+    // Empfänger bestimmen: Zuständiger + Vorstand. Die Rolle kommt aus dem
+    // verifizierten App-Konto (User.role), NICHT aus dem selbst beschreibbaren
+    // Mitglied.app_rolle — sonst könnte sich jeder in den Verteiler eintragen.
     const empfaenger = [];
     const gesehen = new Set();
     const zustaendigeIds = String(a.verleih_verantwortlicher_id || '')
@@ -97,10 +110,18 @@ Deno.serve(async (req) => {
       const zm = z?.[0];
       if (zm) { empfaenger.push(zm); gesehen.add(zm.id); }
     }
+    const fuehrungsUserIds = new Set();
+    for (let skip = 0; ; skip += 200) {
+      const seite = await base44.asServiceRole.entities.User.list('created_date', 200, skip).catch(() => []);
+      (seite || []).forEach((u) => {
+        if (['admin', 'vorstand', 'stellv_vorstand'].includes(u.role)) fuehrungsUserIds.add(String(u.id));
+      });
+      if (!seite || seite.length < 200) break;
+    }
     const alleM = await base44.asServiceRole.entities.Mitglied.list('nachname', 1000);
     for (const m of alleM) {
       if (gesehen.has(m.id)) continue;
-      if (['vorstand', 'stellv_vorstand', 'admin'].includes(m.app_rolle)) {
+      if (m.user_id && fuehrungsUserIds.has(String(m.user_id))) {
         empfaenger.push(m); gesehen.add(m.id);
       }
     }

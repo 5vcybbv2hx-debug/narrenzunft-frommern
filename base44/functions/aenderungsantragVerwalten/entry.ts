@@ -41,7 +41,7 @@ export default async function (req) {
         let erlaubt = false;
         if (meinMitglied && meinMitglied.id === ziel_mitglied_id) erlaubt = true;
         if (!erlaubt && meinMitglied) {
-          erlaubt = await istElternVon(base44, meinMitglied.id, ziel_mitglied_id);
+          erlaubt = await istElternVon(base44, meinMitglied.id, ziel_mitglied_id, user.id);
         }
         if (!erlaubt) {
           return Response.json({ error: "Keine Berechtigung für dieses Mitglied" }, { status: 403 });

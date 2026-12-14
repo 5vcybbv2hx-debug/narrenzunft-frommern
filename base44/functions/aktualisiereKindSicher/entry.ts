@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+import { istElternVon } from '../../shared/mitgliedBerechtigung.ts';
 
 // Eltern dürfen die Profile ihrer Kinder bearbeiten — der direkte Update-Weg
 // wird aber von der Mitglied-RLS blockiert (nur admin/vorstand/eigener Datensatz).
@@ -57,20 +58,9 @@ Deno.serve(async (req) => {
       return Response.json({ erfolg: false, fehler: 'Kind nicht gefunden.' }, { status: 404 });
     }
 
-    // Eltern-Beziehung prüfen — beide Eintrags-Richtungen:
-    // a) Elternteil hat Kind eingetragen: mitglied_id=Elternteil, verwandter_id=Kind, 'Kind'
-    // b) Kind hat Elternteil eingetragen: mitglied_id=Kind, verwandter_id=Elternteil, 'Elternteil'
-    let istElternteil = false;
-    try {
-      const direkt = await base44.asServiceRole.entities.Verwandtschaft.filter({ mitglied_id: selbst.id, verwandter_id: kindId });
-      istElternteil = (direkt || []).some(v => v.beziehung === 'Kind');
-    } catch (e) { console.error('Verwandtschaft direkt:', e); }
-    if (!istElternteil) {
-      try {
-        const umgekehrt = await base44.asServiceRole.entities.Verwandtschaft.filter({ mitglied_id: kindId, verwandter_id: selbst.id });
-        istElternteil = (umgekehrt || []).some(v => v.beziehung === 'Elternteil');
-      } catch (e) { console.error('Verwandtschaft umgekehrt:', e); }
-    }
+    // Eltern-Beziehung prüfen (beide Richtungen) — nur mit vertrauenswürdigen Zeilen:
+    // selbst angelegte Verwandtschaften sind KEIN Elternnachweis (siehe mitgliedBerechtigung.ts).
+    const istElternteil = await istElternVon(base44, selbst.id, kindId, user.id);
 
     // Zusätzlich: Verantwortliche einer Häsgruppe pflegen die Profile ihrer eigenen
     // Gruppe (Vorgabe Pierre 23.11.). Gleiche Feld-Whitelist wie für Eltern, also

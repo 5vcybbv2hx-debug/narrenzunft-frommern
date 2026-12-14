@@ -16,7 +16,9 @@ Deno.serve(async (req) => {
     if (!selbst) {
       try {
         const byEmail = await base44.asServiceRole.entities.Mitglied.filter({ email: user.email });
-        if (byEmail && byEmail.length > 0) selbst = byEmail[0];
+        // Nur freie Profile oder das eigene Konto — nie ein fremd verknüpftes Profil.
+        const frei = (byEmail || []).filter(m => !m.user_id || m.user_id === user.id);
+        if (frei.length > 0) selbst = frei[0];
       } catch (e) { console.error('Mitglied by email:', e); }
     }
 

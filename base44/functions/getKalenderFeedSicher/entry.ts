@@ -91,7 +91,10 @@ Deno.serve(async (req) => {
 
     const mitgliedResp = await base44.asServiceRole.entities.Mitglied.filter({ id: token.mitglied_id });
     const mitglied = mitgliedResp[0] || null;
-    const rolle = mitglied?.app_rolle || token.rolle || 'mitglied';
+    // Rolle ausschließlich aus dem beim Token-Ausstellen verifizierten App-Konto
+    // (token.rolle = user.role). Mitglied.app_rolle ist vom Nutzer selbst beschreibbar
+    // und darf keine Sichtbarkeitsstufe freischalten.
+    const rolle = token.rolle || 'mitglied';
     const fuehrung = ['admin', 'vorstand', 'stellv_vorstand'].includes(rolle);
     const imAusschuss = fuehrung || ['ausschuss'].includes(rolle);
 

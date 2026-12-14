@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { sendePush } from '../../shared/pushSenden.ts';
+import { istVertrauenswuerdigVerwandt } from '../../shared/mitgliedBerechtigung.ts';
 
 /**
  * Abmeldung einer Ausfahrt-Anmeldung durch Angehörige (Kinder ↔ Eltern).
@@ -46,12 +47,11 @@ export default async function (req) {
     if (!erlaubt && selbst && zielId) {
       if (selbst.id === zielId) erlaubt = true;
       if (!erlaubt) {
-        const [direkt, umgekehrt] = await Promise.all([
-          S.Verwandtschaft.filter({ mitglied_id: selbst.id, verwandter_id: zielId }).catch(() => []),
-          S.Verwandtschaft.filter({ mitglied_id: zielId, verwandter_id: selbst.id }).catch(() => []),
-        ]);
-        const erlaubteBeziehungen = ['Kind', 'Elternteil', 'Ehepartner/in'];
-        erlaubt = [...(direkt || []), ...(umgekehrt || [])].some((v) => erlaubteBeziehungen.includes(v.beziehung));
+        // Nur vertrauenswürdige Zeilen zählen: selbst angelegte Verwandtschaften
+        // (created_by_id = Aufrufer) sind kein Nachweis für eine Familienbande.
+        erlaubt = await istVertrauenswuerdigVerwandt(
+          base44, selbst.id, zielId, ['Kind', 'Elternteil', 'Ehepartner/in'], user.id
+        );
       }
     }
 

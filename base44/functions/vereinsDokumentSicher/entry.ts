@@ -212,7 +212,7 @@ export default async function (req) {
         // Optional: für verknüpfte Kinder (nur wenn Elternteil)
         const kinder = Array.isArray(body.fuer_kinder_ids) ? body.fuer_kinder_ids.slice(0, 10) : [];
         for (const kid of kinder) {
-          if (!(await istElternVon(base44, meinMitglied.id, kid))) continue;
+          if (!(await istElternVon(base44, meinMitglied.id, kid, user.id))) continue;
           const eigene = await S.DatenschutzZustimmung.filter({ fuer_mitglied_id: kid });
           if ((eigene || []).some(z => (z.version || 0) >= version)) continue;
           await S.DatenschutzZustimmung.create({

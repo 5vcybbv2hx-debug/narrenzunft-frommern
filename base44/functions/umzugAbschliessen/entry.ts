@@ -19,7 +19,11 @@ Deno.serve(async (req) => {
                              user.role === 'vorstand' ||
                              user.role === 'stellv_vorstand';
 
-    if (!kannAbschliessen && mitglied.length > 0) {
+    if (!kannAbschliessen) {
+      // Ohne verknüpftes Mitgliedsprofil ist keine Busverantwortung nachweisbar → 403.
+      if (mitglied.length === 0) {
+        return Response.json({ error: 'Keine Berechtigung zum Abschließen' }, { status: 403 });
+      }
       // Prüfe ob Busverantwortlicher für diese Veranstaltung
       const busVeAnsEinst = await base44.asServiceRole.entities.AppEinstellung.filter({
         schluessel: 'busverantwortliche'

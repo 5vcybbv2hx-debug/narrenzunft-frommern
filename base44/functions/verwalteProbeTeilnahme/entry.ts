@@ -73,7 +73,7 @@ export default async function (req) {
       if (!zielMitgliedId) return Response.json({ error: 'Mitglied konnte nicht aufgelöst werden' }, { status: 400 });
 
       let erlaubt = istVerwaltung(user) || (mein && mein.id === zielMitgliedId);
-      if (!erlaubt && mein) erlaubt = await istElternVon(base44, mein.id, zielMitgliedId);
+      if (!erlaubt && mein) erlaubt = await istElternVon(base44, mein.id, zielMitgliedId, user.id);
       if (!erlaubt) erlaubt = await istGruppenVerantwortlicher();
       if (!erlaubt) {
         return Response.json({ error: 'Keine Berechtigung — nur selbst, Elternteil, Vorstand oder Gruppen-Verantwortliche.' }, { status: 403 });

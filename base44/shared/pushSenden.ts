@@ -104,12 +104,24 @@ export async function holeAusschussIds(S) {
     const am = await S.AusschussMitglied.filter({ aktiv: true });
     (am || []).forEach((x) => { if (x.mitglied_id) ids.add(String(x.mitglied_id)); });
   } catch (e) { console.warn("AusschussMitglied:", e); }
+  // Führungsrollen kommen aus dem verifizierten App-Konto (User.role) — das Feld
+  // Mitglied.app_rolle ist vom Nutzer selbst beschreibbar und nicht vertrauenswürdig.
   try {
-    const alle = await S.Mitglied.list("-created_date", 1000);
-    (alle || []).forEach((m) => {
-      if (m.app_rolle && ["admin", "vorstand", "stellv_vorstand"].includes(m.app_rolle)) ids.add(String(m.id));
-    });
-  } catch (e) { console.warn("Mitglied.list:", e); }
+    const fuehrungsUserIds = new Set();
+    for (let skip = 0; ; skip += 200) {
+      const seite = await S.User.list("created_date", 200, skip).catch(() => []);
+      (seite || []).forEach((u) => {
+        if (["admin", "vorstand", "stellv_vorstand"].includes(u.role)) fuehrungsUserIds.add(String(u.id));
+      });
+      if (!seite || seite.length < 200) break;
+    }
+    if (fuehrungsUserIds.size > 0) {
+      const alle = await S.Mitglied.list("-created_date", 1000);
+      (alle || []).forEach((m) => {
+        if (m.user_id && fuehrungsUserIds.has(String(m.user_id))) ids.add(String(m.id));
+      });
+    }
+  } catch (e) { console.warn("Fuehrungs-Mitglieder:", e); }
   return [...ids];
 }
 

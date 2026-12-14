@@ -108,7 +108,7 @@ export default async function (req) {
       const mein = await loeseMeinMitglied(base44, user);
       const darf = istVerwaltung(user)
         || (mein && mein.id === u18_mitglied_id)
-        || (await istElternVon(base44, mein?.id, u18_mitglied_id));
+        || (await istElternVon(base44, mein?.id, u18_mitglied_id, user.id));
       if (!darf) {
         return Response.json({ error: "Nur U18-Person selbst, Erziehungsberechtigte/r oder Verwaltung" }, { status: 403 });
       }
@@ -254,7 +254,7 @@ export default async function (req) {
       if (!e) return Response.json({ error: "Eintrag nicht gefunden" }, { status: 404 });
       const mein = await loeseMeinMitglied(base44, user);
       if (!mein) return Response.json({ error: "Kein Mitglied verknüpft" }, { status: 403 });
-      const ok = istVerwaltung(user) || (await istElternVon(base44, mein.id, e.u18_mitglied_id));
+      const ok = istVerwaltung(user) || (await istElternVon(base44, mein.id, e.u18_mitglied_id, user.id));
       if (!ok) return Response.json({ error: "Nur Erziehungsberechtigte/r oder Verwaltung" }, { status: 403 });
       const erg = await S.U18Begleitung.update(bid, {
         eltern_bestaetigt_am: jetztISO(),
