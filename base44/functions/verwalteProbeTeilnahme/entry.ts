@@ -58,6 +58,12 @@ export default async function (req) {
     }
 
     if (aktion === 'liste') {
+      // Teilnahme- und Abmeldedaten anderer Personen: nur Verwaltung oder die
+      // Verantwortlichen der Gruppe des Termins.
+      const erlaubt = istVerwaltung(user) || await istGruppenVerantwortlicher();
+      if (!erlaubt) {
+        return Response.json({ error: 'Keine Berechtigung — nur Vorstand oder Gruppen-Verantwortliche.' }, { status: 403 });
+      }
       const saetze = await S.ProbeTeilnahme.filter({ termin_id });
       return Response.json({ erfolg: true, teilnahmen: saetze || [] });
     }

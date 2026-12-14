@@ -329,6 +329,11 @@ async function ausfuehren(base44, ctx, body) {
     }
     case "abstimmung_stimme_fuer": {
       const { abstimmung_id, mitglied_id, stimme } = body;
+      // Jede:r stimmt nur für sich selbst ab. Stimmen für andere Mitglieder
+      // dürfen ausschließlich Vorstand/Stellv./Admin erfassen (Nachprotokoll).
+      if (!ctx.kannVerwalten && ctx.currentMitgliedId !== mitglied_id) {
+        throw new Error("Du kannst nur deine eigene Stimme abgeben.");
+      }
       const aktiv = await S.AusschussMitglied.filter({ mitglied_id, aktiv: true });
       const abs = await S.Abstimmung.get(abstimmung_id);
       const optionen = Array.isArray(abs?.antwort_optionen) && abs.antwort_optionen.length ? abs.antwort_optionen : ["Ja", "Nein", "Enthaltung"];

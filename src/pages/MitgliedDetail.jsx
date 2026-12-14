@@ -283,6 +283,17 @@ export default function MitgliedDetail() {
           }
         }
         setMitglied(m[0]);
+        // Adresse, Telefon, Notizen und Bankdaten sind auf der Mitglied-Entity
+        // nur noch für Ersteller und Admin lesbar (Feld-Schutz). Für berechtigte
+        // Rollen (Vorstand, Stellv., Kassierer) über die gesicherte Function
+        // nachladen — ohne Berechtigung kommt ein Fehler, dann bleibt es dabei.
+        try {
+          const detail = await base44.functions.invoke('getMitgliedDetailSicher', { mitglied_id: m[0].id });
+          const dm = detail?.data?.mitglied;
+          if (dm) setMitglied(prev => ({ ...prev, ...dm }));
+        } catch (dErr) {
+          console.warn('Private Felder nicht nachgeladen:', dErr);
+        }
         if (m[0].user_id) {
           const users = await base44.entities.User.filter({ id: m[0].user_id });
           const u = users[0];

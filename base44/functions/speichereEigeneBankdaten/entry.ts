@@ -11,6 +11,18 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
  *  - IBAN wird geprüft, Mandatstext muss bestätigt werden
  *  - Vorstand/Kassierer werden benachrichtigt
  */
+/** Minderjährig zum heutigen Tag? (ohne Geburtsdatum: nein) */
+function istMinderjaehrig(geburtsdatum: string | null): boolean {
+  if (!geburtsdatum) return false;
+  const geb = new Date(String(geburtsdatum).slice(0, 10) + 'T00:00:00');
+  if (isNaN(geb.getTime())) return false;
+  const heute = new Date();
+  let alter = heute.getFullYear() - geb.getFullYear();
+  const m = heute.getMonth() - geb.getMonth();
+  if (m < 0 || (m === 0 && heute.getDate() < geb.getDate())) alter -= 1;
+  return alter < 18;
+}
+
 function ibanNormalisieren(iban: string): string {
   return String(iban || '').replace(/\s+/g, '').toUpperCase();
 }
@@ -47,6 +59,16 @@ export default async function (req) {
     }
 
     // Darf der Aufrufer für dieses Mitglied schreiben?
+    //
+    // WICHTIG (Sicherheits-Fix): Eine Verwandtschaft-Zeile allein genügt NICHT.
+    // Verwandtschaften kann jedes Mitglied selbst anlegen — wer eine Zeile auf
+    // ein fremdes Mitglied setzt, würde damit sonst dessen SEPA-Mandat
+    // überschreiben können. Fremde Bankdaten dürfen deshalb nur schreiben:
+    //   - die Verwaltung (Vorstand/Stellv./Kassierer/Admin), oder
+    //   - ein Elternteil für sein MINDERJÄHRIGES Kind, wenn die Verbindung
+    //     nachweislich nicht vom Aufrufer selbst stammt (also von der Verwaltung
+    //     gepflegt wurde) ODER beide Profile derselben, von der Verwaltung
+    //     gesetzten familie_id angehören.
     const [eigenArr, zielArr] = await Promise.all([
       S.Mitglied.filter({ user_id: user.id }).catch(() => []),
       S.Mitglied.filter({ id: mitgliedId }).catch(() => []),
@@ -55,13 +77,27 @@ export default async function (req) {
     const ziel = zielArr?.[0] || null;
     if (!ziel) return Response.json({ error: 'Profil nicht gefunden' }, { status: 404 });
 
-    let erlaubt = eigen?.id === ziel.id;
-    if (!erlaubt && eigen) {
-      const verw = await S.Verwandtschaft.filter({ mitglied_id: eigen.id }).catch(() => []);
-      erlaubt = (verw || []).some((v: any) => v.verwandter_id === ziel.id);
+    const istVerwaltung = ['admin', 'vorstand', 'stellv_vorstand', 'kassierer'].includes(user.role);
+    let erlaubt = eigen?.id === ziel.id || istVerwaltung;
+
+    if (!erlaubt && eigen && istMinderjaehrig(ziel.geburtsdatum)) {
+      const [hin, zurueck] = await Promise.all([
+        S.Verwandtschaft.filter({ mitglied_id: eigen.id, verwandter_id: ziel.id }).catch(() => []),
+        S.Verwandtschaft.filter({ mitglied_id: ziel.id, verwandter_id: eigen.id }).catch(() => []),
+      ]);
+      const elternKind = ['Kind', 'Elternteil'];
+      const hinOk = (hin || []).some((v: any) => elternKind.includes(v.beziehung));
+      const zurueckOk = (zurueck || []).some((v: any) => elternKind.includes(v.beziehung));
+      // created_by_id kann der Aufrufer nicht fälschen: selbst angelegte Zeilen
+      // tragen immer die eigene User-ID.
+      const vonVerwaltung = [...(hin || []), ...(zurueck || [])]
+        .some((v: any) => v.created_by_id && v.created_by_id !== user.id);
+      const gleicheFamilie = !!ziel.familie_id && ziel.familie_id === eigen.familie_id;
+      erlaubt = hinOk && zurueckOk && (vonVerwaltung || gleicheFamilie);
     }
+
     if (!erlaubt) {
-      return Response.json({ error: 'Du kannst nur deine eigene Bankverbindung (oder die deines Kindes) hinterlegen.' }, { status: 403 });
+      return Response.json({ error: 'Du kannst nur deine eigene Bankverbindung hinterlegen. Für Kinder muss die Verwandtschaft von der Verwaltung gepflegt sein.' }, { status: 403 });
     }
 
     const daten = {

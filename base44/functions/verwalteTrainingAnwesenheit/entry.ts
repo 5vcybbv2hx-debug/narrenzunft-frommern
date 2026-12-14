@@ -45,6 +45,13 @@ export default async function (req) {
     if (aktion === "liste") {
       const { termin_id } = body;
       if (!termin_id) return Response.json({ error: "termin_id fehlt" }, { status: 400 });
+      // Anwesenheitsdaten anderer Personen: nur Verwaltung oder die
+      // Verantwortlichen dieses Termins/seiner Gruppe.
+      const termin = await S.KalenderTermin.get(termin_id).catch(() => null);
+      if (!termin) return Response.json({ error: "Termin nicht gefunden" }, { status: 404 });
+      if (!(await darfSetzen(termin))) {
+        return Response.json({ error: "Nur Verantwortliche der Gruppe oder Vorstand" }, { status: 403 });
+      }
       const anmeldungen = await S.KalenderAnmeldung.filter({ termin_id });
       return Response.json({ ok: true, anmeldungen: anmeldungen || [] });
     }

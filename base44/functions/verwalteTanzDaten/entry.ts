@@ -51,6 +51,17 @@ export default async function(req) {
       }
     }
 
+    /**
+     * Der per ID adressierte Datensatz muss zur übergebenen Gruppe gehören.
+     * Sonst könnte eine Spartenleitung mit der eigenen Gruppen-ID fremde
+     * Figuren/Schritte/Musik/Wartelisten-Einträge ändern oder löschen.
+     */
+    const gehoertZurGruppe = async (ENT, id) => {
+      if (!id) return false;
+      const rec = await ENT.get(id).catch(() => null);
+      return !!rec && rec.haesgruppe_id === haesgruppe_id;
+    };
+
     const str = (v, maxLen = 2000) => (typeof v === 'string' ? v.trim().slice(0, maxLen) : '');
     const num = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
 
@@ -146,6 +157,9 @@ export default async function(req) {
       if (aktion === 'update') {
         const figurId = str(body.figur_id);
         if (!figurId) return Response.json({ error: 'figur_id fehlt' }, { status: 400 });
+        if (!(await gehoertZurGruppe(ENT, figurId))) {
+          return Response.json({ error: 'Figur gehört nicht zu dieser Gruppe.' }, { status: 403 });
+        }
         const patch = {};
         if (body.name !== undefined) {
           const name = str(body.name, 120);
@@ -171,6 +185,9 @@ export default async function(req) {
       if (aktion === 'delete') {
         const figurId = str(body.figur_id);
         if (!figurId) return Response.json({ error: 'figur_id fehlt' }, { status: 400 });
+        if (!(await gehoertZurGruppe(ENT, figurId))) {
+          return Response.json({ error: 'Figur gehört nicht zu dieser Gruppe.' }, { status: 403 });
+        }
         await ENT.delete(figurId);
         return Response.json({ erfolg: true });
       }
@@ -215,6 +232,9 @@ export default async function(req) {
       if (aktion === 'update') {
         const id = str(body.eintrag_id);
         if (!id) return Response.json({ error: 'eintrag_id fehlt' }, { status: 400 });
+        if (!(await gehoertZurGruppe(ENT, id))) {
+          return Response.json({ error: 'Eintrag gehört nicht zu dieser Gruppe.' }, { status: 403 });
+        }
         const patch = {};
         if (body.name !== undefined) patch.name = str(body.name, 120);
         if (body.kontakt !== undefined) patch.kontakt = str(body.kontakt, 200);
@@ -230,6 +250,9 @@ export default async function(req) {
       if (aktion === 'delete') {
         const id = str(body.eintrag_id);
         if (!id) return Response.json({ error: 'eintrag_id fehlt' }, { status: 400 });
+        if (!(await gehoertZurGruppe(ENT, id))) {
+          return Response.json({ error: 'Eintrag gehört nicht zu dieser Gruppe.' }, { status: 403 });
+        }
         await ENT.delete(id);
         return Response.json({ ok: true });
       }
@@ -254,6 +277,9 @@ export default async function(req) {
       if (aktion === 'delete') {
         const id = str(body.eintrag_id);
         if (!id) return Response.json({ error: 'eintrag_id fehlt' }, { status: 400 });
+        if (!(await gehoertZurGruppe(ENT, id))) {
+          return Response.json({ error: 'Eintrag gehört nicht zu dieser Gruppe.' }, { status: 403 });
+        }
         await ENT.delete(id);
         return Response.json({ ok: true });
       }
@@ -278,6 +304,9 @@ export default async function(req) {
       if (aktion === 'update') {
         const schrittId = str(body.schritt_id);
         if (!schrittId) return Response.json({ error: 'schritt_id fehlt' }, { status: 400 });
+        if (!(await gehoertZurGruppe(ENT, schrittId))) {
+          return Response.json({ error: 'Schritt gehört nicht zu dieser Gruppe.' }, { status: 403 });
+        }
         const patch = {};
         if (body.beschreibung !== undefined) {
           const beschreibung = str(body.beschreibung, 2000);
@@ -293,6 +322,9 @@ export default async function(req) {
       if (aktion === 'delete') {
         const schrittId = str(body.schritt_id);
         if (!schrittId) return Response.json({ error: 'schritt_id fehlt' }, { status: 400 });
+        if (!(await gehoertZurGruppe(ENT, schrittId))) {
+          return Response.json({ error: 'Schritt gehört nicht zu dieser Gruppe.' }, { status: 403 });
+        }
         await ENT.delete(schrittId);
         return Response.json({ erfolg: true });
       }
@@ -345,6 +377,9 @@ export default async function(req) {
       if (aktion === 'update') {
         const musikId = str(body.musik_id);
         if (!musikId) return Response.json({ error: 'musik_id fehlt' }, { status: 400 });
+        if (!(await gehoertZurGruppe(ENT, musikId))) {
+          return Response.json({ error: 'Musikstück gehört nicht zu dieser Gruppe.' }, { status: 403 });
+        }
         const patch = {};
         if (body.titel !== undefined) patch.titel = str(body.titel, 160) || 'Musikstück';
         if (body.datei_url !== undefined) {
@@ -365,6 +400,9 @@ export default async function(req) {
       if (aktion === 'delete') {
         const musikId = str(body.musik_id);
         if (!musikId) return Response.json({ error: 'musik_id fehlt' }, { status: 400 });
+        if (!(await gehoertZurGruppe(ENT, musikId))) {
+          return Response.json({ error: 'Musikstück gehört nicht zu dieser Gruppe.' }, { status: 403 });
+        }
         await ENT.delete(musikId);
         return Response.json({ erfolg: true });
       }

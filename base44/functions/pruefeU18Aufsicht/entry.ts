@@ -42,6 +42,13 @@ export default async function (req: Request) {
   const base44 = createClientFromRequest(req);
   const user = await base44.auth.me();
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+  // Der Bericht enthält Namen und Alter aller minderjährigen Mitglieder.
+  // Nur die Verwaltung darf ihn abrufen.
+  if (!['admin', 'vorstand', 'stellv_vorstand'].includes(user.role)) {
+    return Response.json({ error: 'Keine Berechtigung — nur Vorstand und Verwaltung.' }, { status: 403 });
+  }
+
   const heute = new Date().toISOString().split('T')[0];
 
   const [mitglieder, ausfahrten, anmeldungen, auftraege, verwandtschaften] = await Promise.all([

@@ -34,11 +34,13 @@
       "items": {
         "type": "string"
       },
-    "verantwortliche_trainer_ids": {
-      "type": "array",
-      "items": { "type": "string" },
-      "description": "Teilmenge von verantwortliche_ids, die in der Anzeige als 'Trainer' statt 'Spartenleiter' erscheinen. Rechte bleiben identisch."
-    },
+      "verantwortliche_trainer_ids": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Teilmenge von verantwortliche_ids, die in der Anzeige als 'Trainer' statt 'Spartenleiter' erscheinen. Rechte bleiben identisch."
+      },
       "description": "IDs aller verantwortlichen Mitglieder (Spartenleiter)"
     },
     "verantwortliche_trainer_ids": {
@@ -50,7 +52,21 @@
     },
     "whatsapp_gruppe_name": {
       "type": "string",
-      "description": "Name der verkn\u00fcpften WhatsApp-Gruppe"
+      "description": "Name der verkn\u00fcpften WhatsApp-Gruppe",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "ordnung": {
       "type": "string",

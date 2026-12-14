@@ -2,6 +2,19 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.48";
 import { hashToken } from "../../shared/tokenHash.ts";
 
 /**
+ * RFC-5545-Escaping: Backslash, Semikolon, Komma und Zeilenumbrüche maskieren.
+ * Ohne das könnten Terminfelder (Titel/Beschreibung/Ort) ICS-Steuerzeilen
+ * einschleusen und den geteilten Gruppenkalender verfälschen.
+ */
+function escapeICS(value: unknown): string {
+  return String(value ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r\n|\r|\n/g, '\\n');
+}
+
+/**
  * Öffentlicher Kalender-Feed (ICS) für eine Häsgruppe basierend auf Token.
  * Keine Authentifizierung erforderlich - Token ist der Zugangsschlüssel.
  * Verwendet base44.asServiceRole statt raw fetch mit Umgebungsvariablen.
@@ -60,9 +73,9 @@ Deno.serve(async (req) => {
         `DTEND:${dtStart}T${endTime}`,
         `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
         `UID:${t.id}@narrenzunft.local`,
-        `SUMMARY:${t.titel || 'Termin'}`,
-        t.beschreibung ? `DESCRIPTION:${t.beschreibung}` : 'DESCRIPTION:',
-        t.ort ? `LOCATION:${t.ort}` : '',
+        `SUMMARY:${escapeICS(t.titel || 'Termin')}`,
+        t.beschreibung ? `DESCRIPTION:${escapeICS(t.beschreibung)}` : 'DESCRIPTION:',
+        t.ort ? `LOCATION:${escapeICS(t.ort)}` : '',
         'END:VEVENT'
       );
     }

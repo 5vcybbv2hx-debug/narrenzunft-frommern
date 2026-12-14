@@ -339,6 +339,30 @@ export default async function (req) {
     if (aktion === "liste") {
       const { termin_id, typ } = body;
       if (!termin_id) return Response.json({ error: "termin_id fehlt" }, { status: 400 });
+      // Begleitdaten (Kindname, Aufsichtsperson, Bestätigungsstatus) betreffen
+      // fremde Personen: nur Verwaltung, Busverantwortliche der Ausfahrt oder
+      // die Verantwortlichen der zugehörigen Gruppe.
+      let darfListe = istVerwaltung(user);
+      if (!darfListe && typ === "ausfahrt") {
+        const fahrt = await S.Ausfahrt.get(termin_id).catch(() => null);
+        const mein = await loeseMeinMitglied(base44, user);
+        darfListe = !!(fahrt && mein && (fahrt.bus_verantwortliche || []).includes(mein.id));
+      }
+      if (!darfListe && typ === "kalender") {
+        const termin = await S.KalenderTermin.get(termin_id).catch(() => null);
+        const mein = await loeseMeinMitglied(base44, user);
+        if (termin && mein) {
+          if ((termin.verantwortliche_ids || []).includes(mein.id)) darfListe = true;
+          if (!darfListe && termin.haesgruppe_id) {
+            const g = await S.Haesgruppe.get(termin.haesgruppe_id).catch(() => null);
+            const verant = g ? (g.verantwortliche_ids || (g.verantwortlicher_id ? [g.verantwortlicher_id] : [])) : [];
+            darfListe = verant.includes(mein.id);
+          }
+        }
+      }
+      if (!darfListe) {
+        return Response.json({ error: "Keine Berechtigung — nur Vorstand, Busverantwortliche oder Gruppen-Verantwortliche." }, { status: 403 });
+      }
       const q = { termin_id };
       if (typ) q.typ = typ;
       const list = await S.U18Begleitung.filter(q);

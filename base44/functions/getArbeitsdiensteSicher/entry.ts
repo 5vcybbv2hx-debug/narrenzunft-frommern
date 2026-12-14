@@ -56,11 +56,20 @@ Deno.serve(async (req) => {
       const diensteIds = dienste.map(d => d.id);
       const zuweisungen = allZuweisungen.filter(z => diensteIds.includes(z.arbeitsdienst_id));
 
+      // Nur Mitglieder der eigenen Sparten (plus im eigenen Dienst eingeteilte
+      // Personen) — nicht die komplette Vereinsliste mit Adress- und Kontaktdaten.
+      const mitglieder = (mitgliederResp || []).filter(m =>
+        m.id === myMitglied.id ||
+        (m.haesgruppe_id && spartenIds.includes(m.haesgruppe_id)) ||
+        (Array.isArray(m.haesgruppen_ids) && m.haesgruppen_ids.some(id => spartenIds.includes(id))) ||
+        zuweisungen.some(z => z.mitglied_id === m.id)
+      );
+
       return Response.json({
         erfolg: true,
         dienste,
         zuweisungen,
-        mitglieder: mitgliederResp,
+        mitglieder,
         veranstaltungen,
         kannBearbeiten: true,
       });

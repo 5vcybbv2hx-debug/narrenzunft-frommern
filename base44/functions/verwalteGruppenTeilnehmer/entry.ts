@@ -67,6 +67,12 @@ export default async function(req) {
 
     if (aktion === 'update') {
       if (!teilnehmer_id) return Response.json({ error: 'teilnehmer_id fehlt' }, { status: 400 });
+      // Der adressierte Eintrag muss zu DIESER Gruppe gehören — sonst könnte ein
+      // Spartenleiter über die eigene Gruppen-ID fremde Teilnehmer ändern.
+      const vorhandener = await srv.entities.GruppenTeilnehmer.get(teilnehmer_id).catch(() => null);
+      if (!vorhandener || vorhandener.haesgruppe_id !== haesgruppe_id) {
+        return Response.json({ error: 'Teilnehmer:in gehört nicht zu dieser Gruppe.' }, { status: 403 });
+      }
       const patch = {};
       if (position !== undefined) patch.position = typeof position === 'string' ? position.trim() : '';
       if (aktiv !== undefined) patch.aktiv = !!aktiv;
@@ -76,6 +82,10 @@ export default async function(req) {
 
     if (aktion === 'remove') {
       if (!teilnehmer_id) return Response.json({ error: 'teilnehmer_id fehlt' }, { status: 400 });
+      const vorhandener = await srv.entities.GruppenTeilnehmer.get(teilnehmer_id).catch(() => null);
+      if (!vorhandener || vorhandener.haesgruppe_id !== haesgruppe_id) {
+        return Response.json({ error: 'Teilnehmer:in gehört nicht zu dieser Gruppe.' }, { status: 403 });
+      }
       await srv.entities.GruppenTeilnehmer.delete(teilnehmer_id);
       return Response.json({ erfolg: true });
     }
