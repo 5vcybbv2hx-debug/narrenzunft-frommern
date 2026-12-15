@@ -485,6 +485,15 @@ export default function Kalender({ nur = 'alle' }) {
     );
   };
 
+  /** Aktive Anmeldungen getrennt nach Bus und Privat (Wunsch Pierre 15.12.) */
+  const getAusfahrtTransportSplit = (ausfahrtId) => {
+    const aktiv = ausfahrtAnmeldungen.filter(a => a.ausfahrt_id === ausfahrtId && a.status !== 'Abgemeldet');
+    return {
+      bus: aktiv.filter(a => a.transport === 'Bus').length,
+      privat: aktiv.filter(a => a.transport === 'Privat').length,
+    };
+  };
+
   const getAusfahrtAnmeldeCount = (ausfahrtId) => {
     return ausfahrtAnmeldungen.filter(a => 
       a.ausfahrt_id === ausfahrtId && a.status !== 'Abgemeldet'
@@ -940,6 +949,7 @@ export default function Kalender({ nur = 'alle' }) {
                   onShowQR={t._quelle === 'ausfahrt' ? () => setQrTermin(t) : null}
                   hatQR={t._quelle === 'ausfahrt' && qrEintraegeFuer(t).length > 0}
                   ausfahrtAnmeldeCount={t._quelle === 'ausfahrt' ? getAusfahrtAnmeldeCount(t._ausfahrt_id) : 0}
+                  ausfahrtTransportSplit={t._quelle === 'ausfahrt' ? getAusfahrtTransportSplit(t._ausfahrt_id) : null}
                   isAusfahrtOpen={t._quelle === 'ausfahrt' ? isAusfahrtRegistrationOpen(t) : false}
                   canUnregisterAusfahrt={t._quelle === 'ausfahrt' ? canUnregisterAusfahrt(t) : false}
                   onAusfahrtRegister={t._quelle === 'ausfahrt' ? (transport, ids) => handleAusfahrtRegister(t._ausfahrt_id, transport, ids ? (familieOptionenFuer(t) || []).filter(o => ids.includes(o.id)) : null) : null}
@@ -976,6 +986,7 @@ export default function Kalender({ nur = 'alle' }) {
                   onShowQR={t._quelle === 'ausfahrt' ? () => setQrTermin(t) : null}
                   hatQR={t._quelle === 'ausfahrt' && qrEintraegeFuer(t).length > 0}
                   ausfahrtAnmeldeCount={t._quelle === 'ausfahrt' ? getAusfahrtAnmeldeCount(t._ausfahrt_id) : 0}
+                  ausfahrtTransportSplit={t._quelle === 'ausfahrt' ? getAusfahrtTransportSplit(t._ausfahrt_id) : null}
                   isAusfahrtOpen={t._quelle === 'ausfahrt' ? isAusfahrtRegistrationOpen(t) : false}
                   canUnregisterAusfahrt={t._quelle === 'ausfahrt' ? canUnregisterAusfahrt(t) : false}
                   onAusfahrtRegister={t._quelle === 'ausfahrt' ? (transport, ids) => handleAusfahrtRegister(t._ausfahrt_id, transport, ids ? (familieOptionenFuer(t) || []).filter(o => ids.includes(o.id)) : null) : null}
@@ -1029,6 +1040,7 @@ export default function Kalender({ nur = 'alle' }) {
                   onShowQR={t._quelle === 'ausfahrt' ? () => setQrTermin(t) : null}
                   hatQR={t._quelle === 'ausfahrt' && qrEintraegeFuer(t).length > 0}
                   ausfahrtAnmeldeCount={t._quelle === 'ausfahrt' ? getAusfahrtAnmeldeCount(t._ausfahrt_id) : 0}
+                  ausfahrtTransportSplit={t._quelle === 'ausfahrt' ? getAusfahrtTransportSplit(t._ausfahrt_id) : null}
                   isAusfahrtOpen={t._quelle === 'ausfahrt' ? isAusfahrtRegistrationOpen(t) : false}
                   canUnregisterAusfahrt={t._quelle === 'ausfahrt' ? canUnregisterAusfahrt(t) : false}
                   onAusfahrtRegister={t._quelle === 'ausfahrt' ? (transport, ids) => handleAusfahrtRegister(t._ausfahrt_id, transport, ids ? (familieOptionenFuer(t) || []).filter(o => ids.includes(o.id)) : null) : null}
@@ -1102,7 +1114,7 @@ export default function Kalender({ nur = 'alle' }) {
   );
 }
 
-function TerminKarte({ termin, anmeldung, teilnahme, onAnmelden, onEdit, onEditVeranstaltung, ausfahrtAnmeldung, ausfahrtAnmeldeCount, isAusfahrtOpen, canUnregisterAusfahrt, onAusfahrtRegister, onAusfahrtUnregister, submittingAusfahrt, submittingKalender = false, angemeldetePersonen = [], anmeldeKurzInfo = [], myMitglied = null, onShowQR = null, hatQR = false, familieOptionen = [] }) {
+function TerminKarte({ termin, anmeldung, teilnahme, onAnmelden, onEdit, onEditVeranstaltung, ausfahrtAnmeldung, ausfahrtAnmeldeCount, ausfahrtTransportSplit = null, isAusfahrtOpen, canUnregisterAusfahrt, onAusfahrtRegister, onAusfahrtUnregister, submittingAusfahrt, submittingKalender = false, angemeldetePersonen = [], anmeldeKurzInfo = [], myMitglied = null, onShowQR = null, hatQR = false, familieOptionen = [] }) {
   const farbeClass = TERMINART_FARBEN[termin.terminart] || TERMINART_FARBEN['Sonstiges'];
   const isAngemeldet = anmeldung?.status === 'Angemeldet';
   const istVonVeranstaltung = termin._quelle === 'veranstaltung';
@@ -1341,6 +1353,11 @@ function TerminKarte({ termin, anmeldung, teilnahme, onAnmelden, onEdit, onEditV
                     <span className="flex items-center gap-1">
                       {termin._bus ? <Bus size={11} /> : null}
                       {ausfahrtAnmeldeCount} angemeldet
+                    </span>
+                  )}
+                  {ausfahrtTransportSplit && (ausfahrtTransportSplit.bus > 0 || ausfahrtTransportSplit.privat > 0) && (
+                    <span className="text-[11px] text-muted-foreground">
+                      · {ausfahrtTransportSplit.bus} Bus · {ausfahrtTransportSplit.privat} privat
                     </span>
                   )}
                   {termin._bus && termin._startnummer && (
