@@ -76,7 +76,9 @@ export default function NarrenfahrplanDruck() {
               <td className="fp-zeit">
                 {[t.abfahrt_zeit, t.rueckfahrt_zeit].filter(Boolean).join('/') || '—'}
               </td>
-              <td className="fp-hinweis">{!t.bus_benoetigt ? 'o. Bus' : ''}</td>
+              <td className="fp-hinweis">
+                {!t.bus_benoetigt ? 'o. Bus' : (t.pendelbus ? 'Pendel' : '')}
+              </td>
             </tr>
           ))}
           {liste.length === 0 && (

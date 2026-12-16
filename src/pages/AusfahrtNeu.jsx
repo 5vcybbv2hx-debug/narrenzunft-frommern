@@ -35,6 +35,8 @@ export default function AusfahrtNeu() {
     startnummer: '',
     busparkplatz: '',
     sparte_auftritt: false,
+    sparte_ids: [],
+    pendelbus: false,
     sparte_id: '',
     u18_begleitung_erforderlich: false,
     anmeldung_start: todayStr,
@@ -120,7 +122,8 @@ export default function AusfahrtNeu() {
         startnummer: formData.startnummer.trim() || undefined,
         busparkplatz: formData.bus_benoetigt ? (formData.busparkplatz.trim() || undefined) : undefined,
         sparte_auftritt: formData.sparte_auftritt,
-        sparte_id: formData.sparte_auftritt && formData.sparte_id ? formData.sparte_id : undefined,
+        sparte_ids: formData.sparte_auftritt ? (formData.sparte_ids || []) : [],
+        sparte_id: formData.sparte_auftritt && formData.sparte_ids?.length ? formData.sparte_ids[0] : undefined,
         u18_begleitung_erforderlich: true, // immer aktiv (Vorgabe Pierre 12.12.)
         anmeldung_start: formData.anmeldung_start,
         anmeldung_ende: formData.anmeldung_ende,
@@ -269,13 +272,42 @@ export default function AusfahrtNeu() {
                   {loadingSparten ? (
                     <p className="text-xs text-muted-foreground">Sparten werden geladen…</p>
                   ) : (
-                    <MobileSelect value={formData.sparte_id}
-                      onChange={(v) => handleChange({ target: { name: 'sparte_id', value: v } })}
-                      placeholder="— Sparte auswählen —"
-                      options={sparten.map(s => ({ label: s.name, value: s.id }))} label="Sparte" />
+                    <>
+                      <p className="text-xs text-muted-foreground mb-2">Welche Gruppen treten auf? Mehrfachauswahl möglich.</p>
+                      <div className="flex flex-wrap gap-2">
+                        {sparten.map(sp => {
+                          const aktiv = (formData.sparte_ids || []).includes(sp.id);
+                          return (
+                            <button
+                              key={sp.id}
+                              type="button"
+                              onClick={() => setFormData(prev => {
+                                const ids = prev.sparte_ids || [];
+                                return { ...prev, sparte_ids: aktiv ? ids.filter(x => x !== sp.id) : [...ids, sp.id] };
+                              })}
+                              className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                                aktiv ? 'bg-primary text-white border-primary' : 'bg-background text-foreground border-border hover:border-primary/50'
+                              }`}
+                            >
+                              {sp.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
                   )}
                 </div>
               )}
+            </div>
+
+            {/* Pendelbus */}
+            <div className="mt-3 p-3 bg-secondary/30 border border-border rounded-lg">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" name="pendelbus" checked={formData.pendelbus === true} onChange={handleChange}
+                  className="w-4 h-4 rounded accent-primary" />
+                <span className="text-sm font-medium text-foreground">Pendelbus</span>
+              </label>
+              <p className="text-xs text-muted-foreground mt-1 ml-7">Mehrere Fahrten hin und zurück statt einer Sammelfahrt.</p>
             </div>
           </div>
 

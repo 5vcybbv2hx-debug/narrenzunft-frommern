@@ -1363,6 +1363,11 @@ function TerminKarte({ termin, anmeldung, teilnahme, onAnmelden, onEdit, onEditV
                   {termin._bus && termin._startnummer && (
                     <span>· Startnr. {termin._startnummer}</span>
                   )}
+                  {termin._pendelbus && (
+                    <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-semibold">
+                      Pendelbus
+                    </span>
+                  )}
                   {ausfahrtAnmeldung && (
                     <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-400">
                       ✓ {ausfahrtAnmeldung.status}
