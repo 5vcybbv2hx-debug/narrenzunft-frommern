@@ -112,13 +112,36 @@ Deno.serve(async (req) => {
       }
       const isAusschussMitglied = Array.isArray(zusatzBer) && zusatzBer.includes('ausschuss');
 
+      // Familienbande für 'eingeladen' (Kinder sind mitgemeint)
+      let familieIds = [];
+      try {
+        const [hin, zurueck] = await Promise.all([
+          base44.asServiceRole.entities.Verwandtschaft.filter({ mitglied_id: myMitglied.id }),
+          base44.asServiceRole.entities.Verwandtschaft.filter({ verwandter_id: myMitglied.id }),
+        ]);
+        familieIds = [
+          ...(hin || []).map(v => v.verwandter_id),
+          ...(zurueck || []).map(v => v.mitglied_id),
+        ].filter(Boolean);
+      } catch (e) { /* ohne Verwandtschaft bleibt die Liste leer */ }
+
+      const istFuehrung = ['vorstand', 'stellv_vorstand', 'admin'].includes(user.role);
+
       gefilterteKalenderTermine = alleKalenderTermine.filter(t => {
-        if (t.sichtbarkeit === 'admin') return false;
-        if (myTerminIds.has(t.id)) return true;
-        // Sichtbarkeit 'alle': für alle Mitglieder sichtbar
-        if (t.sichtbarkeit === 'alle') return true;
-        // Sichtbarkeit 'ausschuss': für Ausschussmitglieder sichtbar
-        if (t.sichtbarkeit === 'ausschuss' && isAusschussMitglied) return true;
+        const s = t.sichtbarkeit || 'alle';
+        if (myTerminIds.has(t.id)) return true;           // eigene Anmeldung immer
+        if (s === 'alle') return true;
+        if (s === 'admin') return istFuehrung;
+        if (s === 'ausschuss') return isAusschussMitglied || istFuehrung;
+        if (s === 'eingeladen') {
+          const ids = t.eingeladene_ids || [];
+          return ids.includes(myMitglied.id) || ids.some(id => familieIds.includes(id));
+        }
+        if (s === 'verantwortliche') return (t.verantwortliche_ids || []).includes(myMitglied.id);
+        if (s === 'haesgruppe') {
+          const gruppen = t.haesgruppe_ids || (t.haesgruppe_id ? [t.haesgruppe_id] : []);
+          return !!myMitglied.haesgruppe_id && gruppen.includes(myMitglied.haesgruppe_id);
+        }
         return false;
       });
     }
