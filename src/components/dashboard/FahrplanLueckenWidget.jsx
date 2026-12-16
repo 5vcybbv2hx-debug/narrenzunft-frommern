@@ -29,11 +29,14 @@ export default function FahrplanLueckenWidget() {
       try {
         const alle = await base44.entities.Ausfahrt.list('datum', 200).catch(() => []);
         const heute = new Date().toISOString().split('T')[0];
+        // Ohne Bus gibt es keine Abfahrt und keine Rueckfahrt (Regel Pierre 16.12.),
+        // deshalb zaehlen nur Ausfahrten, bei denen ein Bus gebraucht wird.
         const luecken = (alle || []).filter(
           (a) =>
             a?.datum &&
             a.datum >= heute &&
             a.status !== 'Abgesagt' &&
+            a.bus_benoetigt !== false &&
             (!a.abfahrt_zeit || !a.rueckfahrt_zeit)
         );
         if (!abbruch) setOffen(luecken);

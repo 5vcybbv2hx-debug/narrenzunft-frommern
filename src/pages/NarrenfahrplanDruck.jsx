@@ -74,7 +74,7 @@ export default function NarrenfahrplanDruck() {
               <td className="fp-datum">{tagKurz(t.datum)}</td>
               <td className="fp-titel">{t.titel}</td>
               <td className="fp-zeit">
-                {[t.abfahrt_zeit, t.rueckfahrt_zeit].filter(Boolean).join('/') || '—'}
+                {[t.abfahrt_zeit, t.rueckfahrt_zeit].filter(Boolean).join('/')}
               </td>
               <td className="fp-hinweis">
                 {!t.bus_benoetigt ? 'o. Bus' : (t.pendelbus ? 'Pendel' : '')}
