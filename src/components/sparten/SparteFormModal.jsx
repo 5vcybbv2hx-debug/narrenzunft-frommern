@@ -65,21 +65,19 @@ function VerantwortlicherSuche({ mitglieder, selectedId, onChange, onClose }) {
               value={suche}
               autoFocus={offen}
               onChange={e => { setSuche(e.target.value); setOffen(true); }}
-              onFocus={() => setOffen(true)}
+              onFocus={(e) => {
+                setOffen(true);
+                // Mobil schiebt die Tastatur die Trefferliste aus dem Bild: Feld nach oben holen
+                const el = e.target;
+                setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250);
+              }}
               className="w-full pl-8 pr-3 py-2.5 min-h-[44px] rounded-lg bg-secondary border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
             />
           </div>
         )}
 
         {offen && (
-          <div className="absolute z-30 left-0 right-0 top-full mt-1 bg-card border border-border rounded-xl shadow-xl overflow-hidden">
-            <button
-              type="button"
-              onClick={() => handleSelect(null)}
-              className="w-full px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-secondary transition-colors border-b border-border"
-            >
-              – kein Verantwortlicher –
-            </button>
+          <div className="absolute z-30 left-0 right-0 top-full mt-1 bg-card border border-border rounded-xl shadow-xl overflow-y-auto max-h-[38vh]">
             {gefiltert.map(m => (
               <button
                 key={m.id}
@@ -99,6 +97,13 @@ function VerantwortlicherSuche({ mitglieder, selectedId, onChange, onClose }) {
             {gefiltert.length === 0 && (
               <p className="px-3 py-3 text-xs text-muted-foreground">Keine Ergebnisse</p>
             )}
+            <button
+              type="button"
+              onClick={() => handleSelect(null)}
+              className="w-full px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-secondary transition-colors border-t border-border"
+            >
+              – kein Verantwortlicher –
+            </button>
           </div>
         )}
       </div>
