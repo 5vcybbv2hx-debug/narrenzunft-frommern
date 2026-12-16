@@ -424,6 +424,23 @@ export default function AusfahrtDetail() {
     }
   };
 
+  // Transport (Bus ↔ Privat) einer bereits angemeldeten Person umstellen.
+  // Die Function prüft die Berechtigung serverseitig.
+  const handleWechsleTransport = async (mitgliedId, transport) => {
+    try {
+      await base44.functions.invoke('wechsleTransportSicher', {
+        ausfahrt_id: ausfahrt.id,
+        mitglied_id: mitgliedId,
+        transport,
+      });
+      toast.success(`Transport auf ${transport} geändert`);
+      fetchData();
+    } catch (err) {
+      console.error('Transportwechsel fehlgeschlagen:', err);
+      toast.error(err?.message || 'Transportwechsel fehlgeschlagen.');
+    }
+  };
+
   const handleDeregister = async () => {
     if (!myRegistration) return;
 
@@ -1366,6 +1383,34 @@ export default function AusfahrtDetail() {
                                       <p className="text-xs text-green-400">
                                         {fm.beziehung} · Bereits angemeldet ({fmReg.transport === 'Bus' ? 'Bus' : 'Privat'})
                                       </p>
+                                    </div>
+                                    {/* Transport umstellen: der aktive Transport ist ausgegraut.
+                                        Ohne Bus (bus_benoetigt === false) nur "Privat" anbieten. */}
+                                    <div className="shrink-0 flex items-center gap-1">
+                                      {ausfahrt.bus_benoetigt !== false && (
+                                        <button
+                                          onClick={() => fmReg.transport !== 'Bus' && handleWechsleTransport(fm.id, 'Bus')}
+                                          disabled={fmReg.transport === 'Bus'}
+                                          className={`text-xs px-2 py-1 rounded-md border transition-colors ${
+                                            fmReg.transport === 'Bus'
+                                              ? 'border-border/60 text-muted-foreground/40 cursor-default'
+                                              : 'border-border text-foreground hover:bg-secondary hover:border-primary/40'
+                                          }`}
+                                        >
+                                          Bus
+                                        </button>
+                                      )}
+                                      <button
+                                        onClick={() => fmReg.transport !== 'Privat' && handleWechsleTransport(fm.id, 'Privat')}
+                                        disabled={fmReg.transport === 'Privat'}
+                                        className={`text-xs px-2 py-1 rounded-md border transition-colors ${
+                                          fmReg.transport === 'Privat'
+                                            ? 'border-border/60 text-muted-foreground/40 cursor-default'
+                                            : 'border-border text-foreground hover:bg-secondary hover:border-primary/40'
+                                        }`}
+                                      >
+                                        Privat
+                                      </button>
                                     </div>
                                     {/* Abmelden je Familienmitglied: die Function meldeAbAusfahrtSicher
                                         prüft die Verwandtschaft serverseitig (Kind/Elternteil/Ehepartner). */}
