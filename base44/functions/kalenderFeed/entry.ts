@@ -134,6 +134,29 @@ Deno.serve(async (req) => {
       return true;
     });
 
+    // Ausfahrten gehoeren zum Vereinskalender, standen aber nicht in der Datei
+    // (Fall Kim 16.12.: ICS enthielt nur Ausschusssitzungen).
+    const alleAusfahrten = await base44.asServiceRole.entities.Ausfahrt.list('datum', 200);
+    const vor30 = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    const ausfahrtEvents = (alleAusfahrten || [])
+      .filter((a) => a?.datum && a.datum >= vor30 && a.status !== 'Abgesagt')
+      .map((a) => ({
+        id: `ausfahrt-${a.id}`,
+        titel: a.titel || 'Ausfahrt',
+        datum: a.datum,
+        startzeit: a.abfahrt_zeit || a.veranstaltungsbeginn || null,
+        endzeit: a.rueckfahrt_zeit || null,
+        ort: a.ort || a.abfahrt_ort || null,
+        terminart: 'Ausfahrt',
+        beschreibung: [
+          a.abfahrt_zeit ? `Abfahrt ${a.abfahrt_zeit}` : null,
+          a.abfahrt_ort ? `Treffpunkt ${a.abfahrt_ort}` : null,
+          a.rueckfahrt_zeit ? `Rueckfahrt ${a.rueckfahrt_zeit}` : null,
+          a.pendelbus ? 'Pendelbus' : null,
+          a.bus_benoetigt === false ? 'ohne Bus' : null,
+        ].filter(Boolean).join(' · '),
+      }));
+
     const calName = {
       mitglieder: 'Narrenzunft – Mitgliederkalender',
       ausschuss: 'Narrenzunft – Ausschusskalender',
@@ -142,7 +165,7 @@ Deno.serve(async (req) => {
       gruppe: 'Narrenzunft – Gruppenkalender',
     }[feed_typ];
 
-    const ics = buildICS(gefilterteTermine, calName);
+    const ics = buildICS([...gefilterteTermine, ...ausfahrtEvents], calName);
 
     return new Response(ics, {
       status: 200,
