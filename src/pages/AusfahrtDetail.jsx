@@ -1210,12 +1210,30 @@ export default function AusfahrtDetail() {
                 )}
               </div>
 
-              {ausfahrt.sparte_auftritt && (
+              {(ausfahrt.sparte_auftritt || ausfahrt.pendelbus === true) && (
                 <div className="mt-6 pt-6 border-t border-border">
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Sparte mit Auftritt</span>
-                  <div className="inline-block bg-primary/10 border border-primary/20 text-primary px-3 py-1.5 rounded-lg text-sm font-semibold">
-                    🎭 {sparten.find(s => s.id === ausfahrt.sparte_id)?.name || 'Auftritt'}
-                  </div>
+                  {ausfahrt.sparte_auftritt && (
+                    <>
+                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Sparte mit Auftritt</span>
+                      <div className="flex flex-wrap gap-2">
+                        {(() => {
+                          const ids = (ausfahrt.sparte_ids?.length ? ausfahrt.sparte_ids : [ausfahrt.sparte_id]).filter(Boolean);
+                          return (ids.length ? ids : [null]).map(sid => (
+                            <span key={sid || 'auftritt'} className="inline-block bg-primary/10 border border-primary/20 text-primary px-3 py-1.5 rounded-lg text-sm font-semibold">
+                              🎭 {sparten.find(s => s.id === sid)?.name || 'Auftritt'}
+                            </span>
+                          ));
+                        })()}
+                      </div>
+                    </>
+                  )}
+                  {ausfahrt.pendelbus === true && (
+                    <div className="mt-2">
+                      <span className="inline-block bg-secondary border border-border text-foreground px-3 py-1.5 rounded-lg text-sm font-semibold">
+                        🚌 Pendelbus
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
