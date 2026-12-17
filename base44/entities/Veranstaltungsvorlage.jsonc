@@ -61,6 +61,26 @@
         }
       }
     },
+    "eingeteilte_je_dienst": {
+      "type": "object",
+      "description": "Voreingeteilte Personen je Arbeitsdienst: Diensttitel -> Liste von Anzeigenamen",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "sonstige_eingeteilte": {
+      "type": "object",
+      "description": "Voreingeteilte Personen ohne passenden Arbeitsdienst (z. B. Bedienung, Eintrittskontrolle): Bereich -> Liste von Anzeigenamen",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
     "bereich_vorlagen": {
       "type": "string",
       "description": "JSON-Array der vordefinierten Bereiche f\u00fcr diese Vorlage"
