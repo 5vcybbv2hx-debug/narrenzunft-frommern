@@ -294,7 +294,7 @@ export default function Arbeitsdienste() {
               title="Vorlagen verwalten"
             >
               <LayoutTemplate size={16} />
-              <span className="hidden sm:inline">Vorlagen</span>
+              <span>Vorlagen</span>
             </button>
             <Link
               to="/arbeitsdienste/neu"
