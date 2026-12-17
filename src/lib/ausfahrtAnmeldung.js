@@ -12,6 +12,13 @@ import { base44 } from '@/api/base44Client';
 export async function meldeAnAusfahrtSicher({ ausfahrtId, mitgliedId, transport = 'Bus', durchAdminName = null }) {
   if (!ausfahrtId || !mitgliedId) throw new Error('ausfahrtId und mitgliedId sind erforderlich');
 
+  // Ohne Bus gibt es keine Busfahrt: Anmeldungen landen dann immer auf 'Privat',
+  // egal welche Stelle der App die Anmeldung auslöst (Vorgabe Pierre 17.12.).
+  if (transport === 'Bus') {
+    const ausfahrt = await base44.entities.Ausfahrt.get(ausfahrtId);
+    if (ausfahrt?.bus_benoetigt === false) transport = 'Privat';
+  }
+
   // Ohne Geburtsdatum ist die U18-Pruefung nicht moeglich (Vorgabe Pierre 11.12.):
   // dann darf niemand angemeldet werden, sonst entfaellt der Erziehungsauftrag still.
   const person = (await base44.entities.Mitglied.filter({ id: mitgliedId }))?.[0];

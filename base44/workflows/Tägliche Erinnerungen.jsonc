@@ -1,0 +1,45 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 8 * * *",
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "taegliche_erinnerungen",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "erinnerungen_senden": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "erinnereFaelliges",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "T\u00e4gliche Erinnerungen senden",
+            "description": "Push an Eltern, Angemeldete, Busverantwortliche und Eingeteilte"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Ruft jeden Morgen um 8 Uhr erinnereFaelliges auf: fehlende Aufsicht, Anmeldeschluss, voller Bus und anstehende Arbeitsdienste.",
+  "name": "T\u00e4gliche Erinnerungen"
+}
