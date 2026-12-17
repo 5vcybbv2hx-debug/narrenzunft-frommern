@@ -1,6 +1,7 @@
 import TimeSelect from '../ui/TimeSelect';
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { toast } from 'sonner';
 import { X, Plus, Trash2, Save, LayoutTemplate, Edit, Bus, Clock, MapPin, Briefcase, ShoppingBasket } from 'lucide-react';
 import { confirmDialog } from '@/components/ui/ConfirmProvider';
 import BottomModal from '@/components/ui/BottomModal';
@@ -171,10 +172,23 @@ export default function VeranstaltungsvorlagenModal({ onClose }) {
           })).filter(b => b.name))
         : undefined,
     };
-    if (editVorlage) {
-      await base44.entities.Veranstaltungsvorlage.update(editVorlage.id, payload);
-    } else {
-      await base44.entities.Veranstaltungsvorlage.create(payload);
+    let gespeichert = null;
+    try {
+      gespeichert = editVorlage
+        ? await base44.entities.Veranstaltungsvorlage.update(editVorlage.id, payload)
+        : await base44.entities.Veranstaltungsvorlage.create(payload);
+    } catch (e) {
+      setSaving(false);
+      toast.error(`Vorlage nicht gespeichert: ${e?.message || e}`);
+      return;
+    }
+    // Sicherheitsnetz: Fehlt das Feld im Schema, verwirft der Server die
+    // Personen stillschweigend (Fall Zunftball Wochenende, 17.12.).
+    const gewollt = Object.keys(form.eingeteilte_je_dienst || {}).length > 0;
+    const angekommen = gespeichert && gespeichert.eingeteilte_je_dienst
+      && Object.keys(gespeichert.eingeteilte_je_dienst).length > 0;
+    if (gewollt && !angekommen) {
+      toast.error('Die eingeteilten Personen wurden nicht gespeichert. Bitte melden, damit das Feld freigeschaltet wird.');
     }
     setSaving(false);
     await loadVorlagen();
