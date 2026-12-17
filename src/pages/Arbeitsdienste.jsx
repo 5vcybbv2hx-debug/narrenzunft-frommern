@@ -294,7 +294,9 @@ export default function Arbeitsdienste() {
               title="Vorlagen verwalten"
             >
               <LayoutTemplate size={16} />
-              <span className="hidden sm:inline">Vorlagen</span>
+              {/* Beschriftung bleibt auch auf dem Handy sichtbar: das Symbol allein
+                  versteht niemand (Rückmeldung Pierre 17.12.). */}
+              <span>Vorlagen</span>
             </button>
             <Link
               to="/arbeitsdienste/neu"
