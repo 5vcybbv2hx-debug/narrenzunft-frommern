@@ -43,6 +43,10 @@
     "hinweise": {
       "type": "string"
     },
+    "eingeteilte_je_dienst": {
+      "type": "object",
+      "description": "Voreinteilung je Arbeitsdienst: { Diensttitel: [Name, ...] }. Namen, keine IDs, damit Schreibvarianten beim Anlegen aufgeloest werden."
+    },
     "arbeitsdienst_vorlagen": {
       "type": "array",
       "description": "Vordefinierte Arbeitsdienste, die automatisch angelegt werden",
