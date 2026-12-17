@@ -20,6 +20,12 @@ export async function meldeAnAusfahrtSicher({ ausfahrtId, mitgliedId, transport 
     throw new Error(`Anmeldung nicht möglich: bei ${wer} fehlt das Geburtsdatum. Bitte zuerst im Profil ergänzen.`);
   }
 
+  // Ohne Bus gibt es nur Privatfahrt (Regel 04.11.2026). Zentrale Sperre hier,
+  // weil jede Anmeldung über diesen Helfer läuft – die Knöpfe allein reichten
+  // nicht (Fall Fackel-/Jubiläumsumzug, 17.12.).
+  const fahrt = (await base44.entities.Ausfahrt.filter({ id: ausfahrtId }))?.[0];
+  const transportSicher = fahrt && fahrt.bus_benoetigt === false ? 'Privat' : transport;
+
   const vorhandene = await base44.entities.AusfahrtAnmeldung.filter({
     ausfahrt_id: ausfahrtId,
     mitglied_id: mitgliedId,
@@ -31,7 +37,7 @@ export async function meldeAnAusfahrtSicher({ ausfahrtId, mitgliedId, transport 
   const anmeldung = await base44.entities.AusfahrtAnmeldung.create({
     ausfahrt_id: ausfahrtId,
     mitglied_id: mitgliedId,
-    transport,
+    transport: transportSicher,
     status: 'Angemeldet',
     angemeldet_am: heute,
     anzahl_begleitpersonen: 0,
