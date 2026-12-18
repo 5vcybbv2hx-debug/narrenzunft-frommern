@@ -174,12 +174,18 @@ export default function VeranstaltungsvorlagenModal({ onClose }) {
     };
     let gespeichert = null;
     try {
-      gespeichert = editVorlage
-        ? await base44.entities.Veranstaltungsvorlage.update(editVorlage.id, payload)
-        : await base44.entities.Veranstaltungsvorlage.create(payload);
+      // Schreiben läuft über die Function: die Entity-RLS erlaubt nur der
+      // Verwaltung das Speichern, freigegebene Personen (z. B. Kim Eppler)
+      // kommen über die Freigabeliste der Function durch.
+      const res = await base44.functions.invoke('verwalteVeranstaltungsvorlage', {
+        aktion: 'speichern',
+        id: editVorlage?.id,
+        daten: payload,
+      });
+      gespeichert = res.data?.vorlage || null;
     } catch (e) {
       setSaving(false);
-      toast.error(`Vorlage nicht gespeichert: ${e?.message || e}`);
+      toast.error(`Vorlage nicht gespeichert: ${e?.response?.data?.error || e?.message || e}`);
       return;
     }
     // Sicherheitsnetz: Fehlt das Feld im Schema, verwirft der Server die
@@ -197,7 +203,12 @@ export default function VeranstaltungsvorlagenModal({ onClose }) {
 
   const handleDelete = async (id) => {
     if (!(await confirmDialog('Vorlage löschen?'))) return;
-    await base44.entities.Veranstaltungsvorlage.delete(id);
+    try {
+      await base44.functions.invoke('verwalteVeranstaltungsvorlage', { aktion: 'loeschen', id });
+    } catch (e) {
+      toast.error(`Vorlage nicht gelöscht: ${e?.response?.data?.error || e?.message || e}`);
+      return;
+    }
     setVorlagen(prev => prev.filter(v => v.id !== id));
   };
 
