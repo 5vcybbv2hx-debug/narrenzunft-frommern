@@ -174,9 +174,14 @@ export default function VeranstaltungsvorlagenModal({ onClose }) {
     };
     let gespeichert = null;
     try {
-      gespeichert = editVorlage
-        ? await base44.entities.Veranstaltungsvorlage.update(editVorlage.id, payload)
-        : await base44.entities.Veranstaltungsvorlage.create(payload);
+      // Läuft über die Function: Vorlagen darf auch Kim pflegen, deren Rolle
+      // die Entity-RLS nicht abdeckt (Vorgabe Pierre 18.12.2026).
+      const res = await base44.functions.invoke('verwalteVeranstaltungsvorlage', {
+        aktion: 'speichern',
+        id: editVorlage?.id || null,
+        vorlage: payload,
+      });
+      gespeichert = res?.data?.vorlage || null;
     } catch (e) {
       setSaving(false);
       toast.error(`Vorlage nicht gespeichert: ${e?.message || e}`);
@@ -197,8 +202,12 @@ export default function VeranstaltungsvorlagenModal({ onClose }) {
 
   const handleDelete = async (id) => {
     if (!(await confirmDialog('Vorlage löschen?'))) return;
-    await base44.entities.Veranstaltungsvorlage.delete(id);
-    setVorlagen(prev => prev.filter(v => v.id !== id));
+    try {
+      await base44.functions.invoke('verwalteVeranstaltungsvorlage', { aktion: 'loeschen', id });
+      setVorlagen(prev => prev.filter(v => v.id !== id));
+    } catch (e) {
+      toast.error(`Löschen fehlgeschlagen: ${e?.message || e}`);
+    }
   };
 
   const set = (f, v) => setForm(p => ({ ...p, [f]: v }));
