@@ -1,22 +1,21 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { istVerwaltung, loeseMeinMitglied } from '../../shared/mitgliedBerechtigung.ts';
+import { istVerwaltung } from '../../shared/mitgliedBerechtigung.ts';
 
 /**
- * Veranstaltungsvorlagen speichern und löschen (Vorgabe Pierre 18.12.).
+ * Veranstaltungsvorlagen speichern und löschen (Vorgabe Pierre 18.12.2026).
  *
- * Warum eine eigene Function: Die Entity-RLS von Veranstaltungsvorlage erlaubt
- * Schreiben nur der Verwaltung. Freigegebene Einzelpersonen (z. B. Kim Eppler)
- * könnten sonst nichts bearbeiten. Die RLS bleibt deshalb bewusst zu — der
- * Schreibweg läuft über diese Function mit einer Freigabeliste.
+ * Die Vorlagen hängen an der Entity Veranstaltungsvorlage, deren RLS nur
+ * admin/vorstand/stellv_vorstand schreiben lässt. Kim Eppler pflegt die
+ * Vorlagen, hat aber eine andere System-Rolle. Statt die RLS für alle zu
+ * öffnen, läuft das Schreiben über diese Function mit einer engen Freigabeliste.
  *
- * Freigabe: Verwaltung (admin, vorstand, stellv_vorstand) ODER eine Person aus
- * FREIGABE_NAMEN (Vor-/Nachname, wie im Mitgliedsprofil gepflegt).
+ * Erlaubt: Verwaltung (admin/vorstand/stellv.) sowie die hier eingetragenen
+ * Personen (Login-ID oder E-Mail). Alles andere wird abgewiesen.
  */
-const FREIGABE_NAMEN = ['kim eppler'];
-
-function normalisiere(s) {
-  return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-}
+const ZUSATZ_ERLAUBT = [
+  '6a8596caf1fb995d0104dd3b', // Kim Eppler (Login-ID)
+];
+const ZUSATZ_EMAILS = ['nzfrommern@gmx.de'];
 
 export default async function (req) {
   try {
@@ -24,28 +23,29 @@ export default async function (req) {
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Nicht angemeldet' }, { status: 401 });
 
-    let darf = istVerwaltung(user);
-    if (!darf) {
-      const meinMitglied = await loeseMeinMitglied(base44, user);
-      const name = normalisiere(`${meinMitglied?.vorname || ''} ${meinMitglied?.nachname || ''}`);
-      darf = !!name && FREIGABE_NAMEN.includes(name);
-    }
-    if (!darf) {
+    const erlaubt =
+      istVerwaltung(user) ||
+      ZUSATZ_ERLAUBT.includes(String(user.id)) ||
+      ZUSATZ_EMAILS.includes(String(user.email || '').toLowerCase());
+    if (!erlaubt) {
       return Response.json({
         error: 'Keine Berechtigung — Vorlagen dürfen nur die Verwaltung und freigegebene Personen ändern.',
       }, { status: 403 });
     }
 
     const body = await req.json().catch(() => ({}));
-    const { aktion, id, daten } = body || {};
-    const srv = base44.asServiceRole;
+    const { aktion, id } = body || {};
+    // Der Aufrufer schickt die Felder als `daten`; `vorlage` bleibt als
+    // Altlast-Schlüssel akzeptiert, damit ältere Clients nicht brechen.
+    const daten = body?.daten || body?.vorlage || null;
+    const S = base44.asServiceRole.entities;
 
     if (aktion === 'loeschen') {
       if (!id) return Response.json({ error: 'id fehlt' }, { status: 400 });
-      const vorhanden = await srv.entities.Veranstaltungsvorlage.get(id)
+      const vorhanden = await S.Veranstaltungsvorlage.get(id)
         .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
       if (!vorhanden) return Response.json({ error: 'Vorlage nicht gefunden' }, { status: 404 });
-      await srv.entities.Veranstaltungsvorlage.delete(id);
+      await S.Veranstaltungsvorlage.delete(id);
       return Response.json({ ok: true });
     }
 
@@ -62,15 +62,15 @@ export default async function (req) {
       delete patch.created_by_id;
 
       const vorlage = id
-        ? await srv.entities.Veranstaltungsvorlage.update(id, patch)
-        : await srv.entities.Veranstaltungsvorlage.create(patch);
+        ? await S.Veranstaltungsvorlage.update(id, patch)
+        : await S.Veranstaltungsvorlage.create(patch);
       return Response.json({ ok: true, vorlage });
     }
 
     return Response.json({ error: 'Unbekannte Aktion' }, { status: 400 });
-  } catch (error) {
-    console.error('verwalteVeranstaltungsvorlage:', error);
-    return Response.json({ error: error.message || 'Interner Fehler' }, { status: 500 });
+  } catch (e) {
+    console.error('verwalteVeranstaltungsvorlage:', e);
+    return Response.json({ error: String(e?.message || e) }, { status: 500 });
   }
 }
 // Ende verwalteVeranstaltungsvorlage
