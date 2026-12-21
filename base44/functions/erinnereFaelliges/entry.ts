@@ -6,7 +6,7 @@ import { ladeAufsichtsDaten, berechneOffeneFaelle } from '../../shared/aufsichts
 /**
  * Tägliche Erinnerungen der Zunft-App (Vorgabe Pierre 17.12.2026).
  *
- * Läuft einmal täglich per Workflow. Vier Erinnerungen:
+ * Läuft einmal täglich per Workflow. Drei Erinnerungen:
  *  1. Aufsicht fehlt: Ausfahrt in 3 Tagen, Kind ohne bestätigte Aufsicht -> Eltern
  *  2. Anmeldeschluss: Anmeldefenster endet in 2 Tagen -> alle ohne Anmeldung
  *  3. Arbeitsdienst: Dienst in 2 Tagen -> alle Eingeteilten
