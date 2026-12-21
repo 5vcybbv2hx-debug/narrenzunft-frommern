@@ -141,17 +141,15 @@ export default function Unterschriftenliste() {
         <table className="w-full text-sm">
           <thead>
             <tr>
-              <th className="w-10">Nr</th>
-              <th className="w-20">Häs-Nr.</th>
+              <th className="w-24">Häs-Nr.</th>
               <th>Name</th>
               <th className="w-24">Transport</th>
               <th className="w-48">Unterschrift</th>
             </tr>
           </thead>
           <tbody>
-            {zeilen.map((z, i) => (
+            {zeilen.map((z) => (
               <tr key={z.id}>
-                <td>{i + 1}</td>
                 <td>{z.haesnummer || '–'}</td>
                 <td>{z.name}</td>
                 <td>{z.transport || ''}</td>

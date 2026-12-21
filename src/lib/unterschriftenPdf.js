@@ -26,13 +26,12 @@ export async function erzeugeUnterschriftenPdf({ ausfahrt, zeilen }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const angemeldet = zeilen.filter((z) => z.angemeldet).length;
 
-  // Spaltenbreiten
-  const cNr = 10;
-  const cHaes = 18;
-  const cTrans = 20;
-  const cUnterschrift = 45;
-  const cName = BREITE - cNr - cHaes - cTrans - cUnterschrift;
-  const spalten = [cNr, cHaes, cName, cTrans, cUnterschrift];
+  // Spaltenbreiten (ohne Nummernspalte, Vorgabe 21.12.)
+  const cHaes = 20;
+  const cTrans = 22;
+  const cUnterschrift = 50;
+  const cName = BREITE - cHaes - cTrans - cUnterschrift;
+  const spalten = [cHaes, cName, cTrans, cUnterschrift];
 
   const kopf = (fortsetzung = false) => {
     let y = M;
@@ -66,7 +65,7 @@ export async function erzeugeUnterschriftenPdf({ ausfahrt, zeilen }) {
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
-    const koepfe = ['Nr', 'Häs-Nr.', 'Name', 'Transport', 'Unterschrift'];
+    const koepfe = ['Häs-Nr.', 'Name', 'Transport', 'Unterschrift'];
     let x = M;
     koepfe.forEach((k, i) => {
       doc.text(String(k), x + 2, y + 4.8);
@@ -79,7 +78,7 @@ export async function erzeugeUnterschriftenPdf({ ausfahrt, zeilen }) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
 
-  zeilen.forEach((z, i) => {
+  zeilen.forEach((z) => {
     if (y + ZEILE > 280) {
       doc.addPage();
       y = kopf(true);
@@ -88,7 +87,7 @@ export async function erzeugeUnterschriftenPdf({ ausfahrt, zeilen }) {
     }
     doc.setTextColor(...SCHWARZ);
     let x = M;
-    const werte = [String(i + 1), String(z.haesnummer || '–'), z.name || '', z.transport || ''];
+    const werte = [String(z.haesnummer || '–'), z.name || '', z.transport || ''];
     werte.forEach((w, k) => {
       // Lange Namen kürzen, damit die Spalte nicht überläuft
       const max = spalten[k] - 4;
