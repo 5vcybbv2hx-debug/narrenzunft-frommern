@@ -9,8 +9,7 @@ import { ladeAufsichtsDaten, berechneOffeneFaelle } from '../../shared/aufsichts
  * Läuft einmal täglich per Workflow. Vier Erinnerungen:
  *  1. Aufsicht fehlt: Ausfahrt in 3 Tagen, Kind ohne bestätigte Aufsicht -> Eltern
  *  2. Anmeldeschluss: Anmeldefenster endet in 2 Tagen -> alle ohne Anmeldung
- *  3. Bus voll: mehr Bus-Anmeldungen als Plätze -> Busverantwortliche
- *  4. Arbeitsdienst: Dienst in 2 Tagen -> alle Eingeteilten
+ *  3. Arbeitsdienst: Dienst in 2 Tagen -> alle Eingeteilten
  *
  * Jede Push hat einen Deeplink (route). Doppelversand verhindert
  * PushErinnerungLog über den Schlüssel.
@@ -45,7 +44,7 @@ export default async function (req) {
     const logs = await S.PushErinnerungLog.list('-created_date', 500).catch(() => []);
     const gesendet = new Set((logs || []).map((l) => l.schluessel));
 
-    const bericht = { aufsicht: 0, anmeldeschluss: 0, bus: 0, arbeitsdienst: 0, uebersprungen: 0 };
+    const bericht = { aufsicht: 0, anmeldeschluss: 0, arbeitsdienst: 0, uebersprungen: 0 };
 
     async function merke(schluessel, typ, empfaenger) {
       try {
@@ -109,31 +108,7 @@ export default async function (req) {
       }
     } catch (e) { console.error('Anmeldeschluss-Erinnerung:', e); }
 
-    // 3) Bus voll
-    try {
-      const ausfahrten = await S.Ausfahrt.list('datum', 200).catch(() => []);
-      const relevant = (ausfahrten || []).filter(
-        (a) => a?.datum && a.datum >= heute && a.status !== 'Abgesagt' && a.bus_benoetigt !== false && Number(a.bus_kapazitaet) > 0
-      );
-      for (const a of relevant) {
-        const schluessel = `busvoll:${a.id}`;
-        if (gesendet.has(schluessel)) { bericht.uebersprungen += 1; continue; }
-        const anm = await S.AusfahrtAnmeldung.filter({ ausfahrt_id: a.id }).catch(() => []);
-        const bus = (anm || []).filter((x) => x.status !== 'Abgemeldet' && x.transport === 'Bus').length;
-        if (bus <= Number(a.bus_kapazitaet)) continue;
-        const verant = await holeIdsMitAppKonto(S, a.bus_verantwortliche || []);
-        if (!verant.length) continue;
-        const erg = await sendePush(
-          verant,
-          'Bus ist voll',
-          `${a.titel || 'Ausfahrt'} am ${datumKurz(a.datum)}: ${bus} Anmeldungen bei ${a.bus_kapazitaet} Plätzen.`,
-          { route: `/ausfahrten/${a.id}` }
-        );
-        if (erg?.erfolg) { await merke(schluessel, 'bus', verant); bericht.bus += 1; }
-      }
-    } catch (e) { console.error('Bus-Erinnerung:', e); }
-
-    // 4) Arbeitsdienst in 2 Tagen
+    // 3) Arbeitsdienst in 2 Tagen
     try {
       const dienste = await S.Arbeitsdienst.list('datum', 500).catch(() => []);
       const faellig = (dienste || []).filter((d) => d?.datum === in2 && d.status !== 'Abgesagt');
