@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import { istU18 } from '@/lib/u18Begleitung';
 import { kannAusfahrtCheckin } from '@/lib/roles';
+import { erstelleUnterschriftenPdf } from '@/lib/unterschriftenPdf';
 
 /**
  * Unterschriftenliste für den Bus (Vorgabe Pierre 21.12.2026).
@@ -35,6 +36,7 @@ export default function Unterschriftenliste() {
   const [ausfahrt, setAusfahrt] = useState(null);
   const [zeilen, setZeilen] = useState([]);
   const [laden, setLaden] = useState(true);
+  const [pdfLaeuft, setPdfLaeuft] = useState(false);
   const [meinId, setMeinId] = useState(user?._mitglied?.id || null);
 
   useEffect(() => {
@@ -131,29 +133,23 @@ export default function Unterschriftenliste() {
 
   return (
     <div className="max-w-4xl mx-auto p-4 space-y-4">
-      <style>{`
-        @media print {
-          @page { size: A4; margin: 12mm; }
-          body { background: #fff !important; }
-          .unterschrift-print { position: static !important; color: #000 !important; background: #fff !important; }
-          .unterschrift-print * { color: #000 !important; background: #fff !important; border-color: #999 !important; box-shadow: none !important; }
-          .unterschrift-print table { border-collapse: collapse; width: 100%; font-size: 10.5pt; }
-          .unterschrift-print th, .unterschrift-print td { border: 1px solid #999; padding: 3mm 2mm; text-align: left; }
-          .unterschrift-print thead { display: table-header-group; }
-          .unterschrift-print tr { page-break-inside: avoid; }
-          .unterschrift-print .kein-druck { display: none !important; }
-        }
-      `}</style>
-
-      <div className="flex items-center justify-between kein-druck">
+      <div className="flex items-center justify-between">
         <Link to={`/ausfahrten/${id}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft size={16} /> Zurück zur Ausfahrt
         </Link>
         <button
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
+          onClick={async () => {
+            setPdfLaeuft(true);
+            try {
+              await erstelleUnterschriftenPdf({ ausfahrt, zeilen });
+            } finally {
+              setPdfLaeuft(false);
+            }
+          }}
+          disabled={pdfLaeuft}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors"
         >
-          <Printer size={16} /> Drucken
+          <Download size={16} /> {pdfLaeuft ? 'PDF wird erstellt…' : 'PDF herunterladen'}
         </button>
       </div>
 
