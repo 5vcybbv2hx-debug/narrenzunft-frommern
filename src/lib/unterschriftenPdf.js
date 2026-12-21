@@ -1,22 +1,19 @@
+import { istU18 } from '@/lib/u18Begleitung';
+
 /**
- * PDF der Unterschriftenliste (Vorgabe Pierre 21.12.2026).
+ * Unterschriftenliste als PDF (Vorgabe Pierre 21.12.2026: Download statt Direktdruck).
  *
- * jsPDF wird erst beim Klick geladen (dynamischer Import), damit die
- * Ausfahrtseite nicht schwerer wird. Das PDF ist bewusst schwarz auf weiß
- * und ohne Hintergründe, damit die Liste am Bus lesbar und kopierbar ist.
+ * A4, Kopf im Zunft-CI (Rot #EA2525, Schwarz #080808), Tabelle mit
+ * Nr, Häs-Nr., Name, Transport und einer Spalte zum Unterschreiben.
+ * Seitenumbruch mit wiederholter Kopfzeile, Fußzeile mit Seitenzahl.
  */
-const RAND = 12;
-const SEITEN_BREITE = 210;
-const SEITEN_HOEHE = 297;
-const ZEILE_H = 8;
-const SPALTEN = [
-  { titel: 'Nr', breite: 12 },
-  { titel: 'Häs-Nr.', breite: 22 },
-  { titel: 'Name', breite: 76 },
-  { titel: 'Transport', breite: 24 },
-  { titel: 'Unterschrift', breite: 52 },
-];
-const TABELLEN_BREITE = SPALTEN.reduce((s, sp) => s + sp.breite, 0);
+const ROT = [234, 37, 37];
+const SCHWARZ = [8, 8, 8];
+const GRAU = [120, 120, 120];
+
+const M = 12;                 // Rand in mm
+const BREITE = 210 - 2 * M;   // nutzbare Breite
+const ZEILE = 7.5;            // Zeilenhöhe in mm
 
 function datumKurz(iso) {
   if (!iso) return '';
@@ -24,113 +21,151 @@ function datumKurz(iso) {
   return d.length === 3 ? `${d[2]}.${d[1]}.${d[0]}` : '';
 }
 
-function dateiname(ausfahrt) {
-  const titel = String(ausfahrt?.titel || 'Ausfahrt')
-    .replace(/[^a-zA-Z0-9äöüÄÖÜß -]/g, '')
-    .trim()
-    .replace(/\s+/g, '_');
-  return `Unterschriftenliste_${titel}_${ausfahrt?.datum || ''}.pdf`;
-}
-
-export async function erstelleUnterschriftenPdf({ ausfahrt, zeilen }) {
+export async function erzeugeUnterschriftenPdf({ ausfahrt, zeilen }) {
   const { jsPDF } = await import('jspdf');
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const angemeldet = zeilen.filter((z) => z.angemeldet).length;
-  const untertitel = [
-    ausfahrt?.titel || 'Ausfahrt',
-    datumKurz(ausfahrt?.datum),
-  ].filter(Boolean).join(' · ')
-    + (ausfahrt?.abfahrt_zeit ? ` · Abfahrt ${ausfahrt.abfahrt_zeit}` : '');
 
-  let y = RAND;
-  let seite = 1;
+  // Spaltenbreiten (ohne Nummernspalte, Vorgabe 21.12.)
+  const cHaes = 20;
+  const cTrans = 22;
+  const cUnterschrift = 50;
+  const cName = BREITE - cHaes - cTrans - cUnterschrift;
+  const spalten = [cHaes, cName, cTrans, cUnterschrift];
 
-  const tabellenKopf = () => {
-    doc.setFillColor(235, 235, 235);
-    doc.setDrawColor(150, 150, 150);
-    doc.setLineWidth(0.2);
-    doc.rect(RAND, y, TABELLEN_BREITE, ZEILE_H, 'FD');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(0, 0, 0);
-    let x = RAND;
-    for (const sp of SPALTEN) {
-      doc.text(sp.titel, x + 2, y + 5.5);
-      x += sp.breite;
-    }
-    y += ZEILE_H;
-  };
-
-  const kopf = () => {
+  const kopf = (fortsetzung = false) => {
+    let y = M;
+    doc.setFillColor(...ROT);
+    doc.rect(M, y, BREITE, 1.6, 'F');
+    y += 7;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
-    doc.setTextColor(200, 30, 30);
-    doc.text('NARRENZUNFT FROMMERN', RAND, y + 3);
-
-    doc.setFontSize(16);
-    doc.setTextColor(0, 0, 0);
-    doc.text('Unterschriftenliste', RAND, y + 11);
-
+    doc.setTextColor(...ROT);
+    doc.text('NARRENZUNFT FROMMERN', M, y);
+    y += 7;
+    doc.setFontSize(17);
+    doc.setTextColor(...SCHWARZ);
+    doc.text(fortsetzung ? 'UNTERSCHRIFTENLISTE (FORTSETZUNG)' : 'UNTERSCHRIFTENLISTE', M, y);
+    y += 6;
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.setTextColor(80, 80, 80);
-    doc.text(untertitel, RAND, y + 17);
-    doc.text(`${zeilen.length} Personen · ${angemeldet} angemeldet`, SEITEN_BREITE - RAND, y + 11, { align: 'right' });
-    doc.text(`Stand ${datumKurz(new Date().toISOString())}`, SEITEN_BREITE - RAND, y + 17, { align: 'right' });
-
-    doc.setDrawColor(200, 30, 30);
-    doc.setLineWidth(0.8);
-    doc.line(RAND, y + 21, SEITEN_BREITE - RAND, y + 21);
-
-    y += 27;
-    tabellenKopf();
-  };
-
-  const fuss = () => {
-    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    const titel = ausfahrt?.titel || 'Ausfahrt';
+    const zusatz = [datumKurz(ausfahrt?.datum), ausfahrt?.abfahrt_zeit ? `Abfahrt ${ausfahrt.abfahrt_zeit}` : '']
+      .filter(Boolean).join(' · ');
+    doc.text(`${titel}${zusatz ? ' · ' + zusatz : ''}`, M, y);
+    y += 5;
     doc.setFontSize(8);
-    doc.setTextColor(120, 120, 120);
-    doc.text('Ersatz für den QR-Check-in. Bitte bei der Abfahrt abhaken oder unterschreiben lassen.', RAND, SEITEN_HOEHE - RAND);
-    doc.text(`Seite ${seite}`, SEITEN_BREITE - RAND, SEITEN_HOEHE - RAND, { align: 'right' });
-  };
+    doc.setTextColor(...GRAU);
+    doc.text(`${zeilen.length} Personen · ${angemeldet} angemeldet · Stand ${datumKurz(new Date().toISOString())}`, M, y);
+    y += 5;
 
-  kopf();
-
-  zeilen.forEach((z, i) => {
-    if (y + ZEILE_H > SEITEN_HOEHE - RAND - 6) {
-      fuss();
-      doc.addPage();
-      seite += 1;
-      y = RAND;
-      kopf();
-    }
-
-    doc.setDrawColor(170, 170, 170);
-    doc.setLineWidth(0.2);
-    doc.rect(RAND, y, TABELLEN_BREITE, ZEILE_H);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.setTextColor(0, 0, 0);
-
-    const werte = [
-      String(i + 1),
-      z.haesnummer || '–',
-      z.name || '',
-      z.transport || '',
-      '',
-    ];
-    let x = RAND;
-    werte.forEach((wert, idx) => {
-      if (wert) {
-        const maxBreite = SPALTEN[idx].breite - 4;
-        doc.text(doc.splitTextToSize(String(wert), maxBreite)[0], x + 2, y + 5.5);
-      }
-      x += SPALTEN[idx].breite;
+    // Tabellenkopf
+    doc.setFillColor(...SCHWARZ);
+    doc.rect(M, y, BREITE, 7, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    const koepfe = ['Häs-Nr.', 'Name', 'Transport', 'Unterschrift'];
+    let x = M;
+    koepfe.forEach((k, i) => {
+      doc.text(String(k), x + 2, y + 4.8);
+      x += spalten[i];
     });
-    y += ZEILE_H;
+    return y + 7;
+  };
+
+  let y = kopf(false);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+
+  zeilen.forEach((z) => {
+    if (y + ZEILE > 280) {
+      doc.addPage();
+      y = kopf(true);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+    }
+    doc.setTextColor(...SCHWARZ);
+    let x = M;
+    const werte = [String(z.haesnummer || '–'), z.name || '', z.transport || ''];
+    werte.forEach((w, k) => {
+      // Lange Namen kürzen, damit die Spalte nicht überläuft
+      const max = spalten[k] - 4;
+      doc.text(doc.splitTextToSize(String(w), max)[0] || '', x + 2, y + 5);
+      x += spalten[k];
+    });
+    // Linie unten, Unterschriftenspalte bleibt frei
+    doc.setDrawColor(190, 190, 190);
+    doc.setLineWidth(0.2);
+    doc.line(M, y + ZEILE, M + BREITE, y + ZEILE);
+    y += ZEILE;
   });
 
-  fuss();
-  doc.save(dateiname(ausfahrt));
+  // Fußzeile
+  const seiten = doc.getNumberOfPages();
+  for (let p = 1; p <= seiten; p += 1) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...GRAU);
+    doc.text('Ersatz für den QR-Check-in · bei der Abfahrt abhaken oder unterschreiben lassen', M, 290);
+    doc.text(`Seite ${p} von ${seiten}`, 210 - M, 290, { align: 'right' });
+  }
+
+  return doc;
+}
+
+export async function ladeUnterschriftenPdfHerunter({ ausfahrt, zeilen }) {
+  const doc = await erzeugeUnterschriftenPdf({ ausfahrt, zeilen });
+  const name = `Unterschriftenliste_${(ausfahrt?.titel || 'Ausfahrt').replace(/[^\wäöüÄÖÜß-]+/g, '_')}_${datumKurz(ausfahrt?.datum).replace(/\./g, '-')}.pdf`;
+  doc.save(name);
+}
+
+/** Alle aktiven Mitglieder und alle U18, sortiert nach Häsnummer. */
+export function baueUnterschriftZeilen({ mitglieder, anmeldungen, haes, ausfahrt }) {
+  const AKTIV_STATUS = ['Aktiv', 'Leihäs', 'Passiv mit Häs'];
+  const nummerWert = (n) => {
+    const ziffern = String(n ?? '').replace(/\D/g, '');
+    return ziffern ? Number(ziffern) : Number.MAX_SAFE_INTEGER;
+  };
+
+  const nummerVon = new Map();
+  for (const h of haes || []) {
+    const besitzer = h?.aktueller_besitzer_id;
+    if (!besitzer || !h?.haesnummer) continue;
+    const alt = nummerVon.get(besitzer);
+    if (!alt || nummerWert(h.haesnummer) < nummerWert(alt)) nummerVon.set(besitzer, h.haesnummer);
+  }
+
+  const transportVon = new Map();
+  for (const anm of anmeldungen || []) {
+    if (anm.status === 'Abgemeldet' || !anm.mitglied_id) continue;
+    transportVon.set(anm.mitglied_id, anm.transport === 'Bus' ? 'Bus' : 'Privat');
+  }
+
+  const zeilen = [];
+  for (const m of mitglieder || []) {
+    if (!m || m.archiviert || m.todesdatum) continue;
+    if ((m.mitgliedsstatus || '') === 'Verstorben') continue;
+    const istAktiv = AKTIV_STATUS.includes((m.mitgliedsstatus || '').trim());
+    const istKind = m.geburtsdatum ? istU18(m.geburtsdatum, ausfahrt?.datum) : false;
+    if (!istAktiv && !istKind) continue;
+    zeilen.push({
+      id: m.id,
+      haesnummer: nummerVon.get(m.id) || '',
+      name: `${m.vorname || ''} ${m.nachname || ''}`.trim(),
+      nachname: m.nachname || '',
+      transport: transportVon.get(m.id) || '',
+      angemeldet: transportVon.has(m.id),
+    });
+  }
+
+  zeilen.sort((x, y) => {
+    const nx = nummerWert(x.haesnummer);
+    const ny = nummerWert(y.haesnummer);
+    if (nx !== ny) return nx - ny;
+    return x.nachname.localeCompare(y.nachname, 'de');
+  });
+
+  return zeilen;
 }
