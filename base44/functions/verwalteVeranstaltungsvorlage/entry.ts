@@ -35,7 +35,7 @@ export default async function (req) {
 
     const body = await req.json().catch(() => ({}));
     const { aktion, id } = body || {};
-    // Der Aufrufer schickt die Felder als `daten`; `vorlage` bleibt als
+    // Der Aufrufer schickt die Felder als `vorlage`; `daten` bleibt als
     // Altlast-Schlüssel akzeptiert, damit ältere Clients nicht brechen.
     const daten = body?.daten || body?.vorlage || null;
     const S = base44.asServiceRole.entities;

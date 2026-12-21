@@ -179,10 +179,10 @@ export default function VeranstaltungsvorlagenModal({ onClose }) {
       // kommen über die Freigabeliste der Function durch.
       const res = await base44.functions.invoke('verwalteVeranstaltungsvorlage', {
         aktion: 'speichern',
-        id: editVorlage?.id,
-        daten: payload,
+        id: editVorlage?.id || null,
+        vorlage: payload,
       });
-      gespeichert = res.data?.vorlage || null;
+      gespeichert = res?.data?.vorlage || null;
     } catch (e) {
       setSaving(false);
       toast.error(`Vorlage nicht gespeichert: ${e?.response?.data?.error || e?.message || e}`);
@@ -205,11 +205,10 @@ export default function VeranstaltungsvorlagenModal({ onClose }) {
     if (!(await confirmDialog('Vorlage löschen?'))) return;
     try {
       await base44.functions.invoke('verwalteVeranstaltungsvorlage', { aktion: 'loeschen', id });
+      setVorlagen(prev => prev.filter(v => v.id !== id));
     } catch (e) {
       toast.error(`Vorlage nicht gelöscht: ${e?.response?.data?.error || e?.message || e}`);
-      return;
     }
-    setVorlagen(prev => prev.filter(v => v.id !== id));
   };
 
   const set = (f, v) => setForm(p => ({ ...p, [f]: v }));
