@@ -128,8 +128,8 @@ export default function AusfahrtDetail() {
       setAnmeldungen(anmeldungenRes || []);
       // Aufsicht je Kind (Erziehungsauftrag) für die Check-in-Liste
       if (ausfahrtRes) {
-        base44.entities.U18Begleitung.filter({ termin_id: id })
-          .then(liste => setU18Eintraege((liste || []).filter(x => x.typ === 'ausfahrt')))
+        base44.functions.invoke('getU18BegleitungenSicher', { termin_id: id })
+          .then(res => setU18Eintraege(((res?.data?.eintraege) || []).filter(x => x.typ === 'ausfahrt')))
           .catch(() => setU18Eintraege([]));
       }
 
