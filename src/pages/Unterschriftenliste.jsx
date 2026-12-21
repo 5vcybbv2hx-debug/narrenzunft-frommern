@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { ArrowLeft, Printer } from 'lucide-react';
-import { istU18 } from '@/lib/u18Begleitung';
+import { ArrowLeft, Download } from 'lucide-react';
 import { kannAusfahrtCheckin } from '@/lib/roles';
+import { baueUnterschriftZeilen, ladeUnterschriftenPdfHerunter } from '@/lib/unterschriftenPdf';
 
 /**
  * Unterschriftenliste für den Bus (Vorgabe Pierre 21.12.2026).
@@ -16,17 +16,10 @@ import { kannAusfahrtCheckin } from '@/lib/roles';
  *
  * Druck bewusst hell und schwarz auf weiß, damit die Liste am Bus lesbar ist.
  */
-const AKTIV_STATUS = ['Aktiv', 'Leihäs', 'Passiv mit Häs'];
-
 function datumKurz(iso) {
   if (!iso) return '';
   const d = String(iso).slice(0, 10).split('-');
   return d.length === 3 ? `${d[2]}.${d[1]}.${d[0]}` : '';
-}
-
-function haesNummerWert(n) {
-  const ziffern = String(n ?? '').replace(/\D/g, '');
-  return ziffern ? Number(ziffern) : Number.MAX_SAFE_INTEGER;
 }
 
 export default function Unterschriftenliste() {
@@ -36,6 +29,7 @@ export default function Unterschriftenliste() {
   const [zeilen, setZeilen] = useState([]);
   const [laden, setLaden] = useState(true);
   const [meinId, setMeinId] = useState(user?._mitglied?.id || null);
+  const [pdfLaeuft, setPdfLaeuft] = useState(false);
 
   useEffect(() => {
     if (meinId || !user) return;
@@ -63,46 +57,7 @@ export default function Unterschriftenliste() {
           base44.entities.Haes.list('haesnummer', 1000).catch(() => []),
         ]);
 
-        // Häsnummer je Mitglied: das Häs, das die Person aktuell hat.
-        const nummerVon = new Map();
-        for (const h of haes || []) {
-          const besitzer = h?.aktueller_besitzer_id;
-          if (!besitzer || !h?.haesnummer) continue;
-          const alt = nummerVon.get(besitzer);
-          if (!alt || haesNummerWert(h.haesnummer) < haesNummerWert(alt)) {
-            nummerVon.set(besitzer, h.haesnummer);
-          }
-        }
-
-        const transportVon = new Map();
-        for (const anm of anmeldungen || []) {
-          if (anm.status === 'Abgemeldet' || !anm.mitglied_id) continue;
-          transportVon.set(anm.mitglied_id, anm.transport === 'Bus' ? 'Bus' : 'Privat');
-        }
-
-        const rows = [];
-        for (const m of mitglieder || []) {
-          if (!m || m.archiviert || m.todesdatum) continue;
-          if ((m.mitgliedsstatus || '') === 'Verstorben') continue;
-          const istAktiv = AKTIV_STATUS.includes((m.mitgliedsstatus || '').trim());
-          const istKind = m.geburtsdatum ? istU18(m.geburtsdatum, a.datum) : false;
-          if (!istAktiv && !istKind) continue;
-          rows.push({
-            id: m.id,
-            haesnummer: nummerVon.get(m.id) || '',
-            name: `${m.vorname || ''} ${m.nachname || ''}`.trim(),
-            nachname: m.nachname || '',
-            transport: transportVon.get(m.id) || '',
-            angemeldet: transportVon.has(m.id),
-          });
-        }
-
-        rows.sort((x, y) => {
-          const nx = haesNummerWert(x.haesnummer);
-          const ny = haesNummerWert(y.haesnummer);
-          if (nx !== ny) return nx - ny;
-          return x.nachname.localeCompare(y.nachname, 'de');
-        });
+        const rows = baueUnterschriftZeilen({ mitglieder, anmeldungen, haes, ausfahrt: a });
 
         if (!abbruch) { setZeilen(rows); setLaden(false); }
       } catch (e) {
@@ -150,10 +105,19 @@ export default function Unterschriftenliste() {
           <ArrowLeft size={16} /> Zurück zur Ausfahrt
         </Link>
         <button
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
+          onClick={async () => {
+            setPdfLaeuft(true);
+            try {
+              await ladeUnterschriftenPdfHerunter({ ausfahrt, zeilen });
+            } catch (e) {
+              console.error('PDF:', e);
+            }
+            setPdfLaeuft(false);
+          }}
+          disabled={pdfLaeuft}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60"
         >
-          <Printer size={16} /> Drucken
+          <Download size={16} /> {pdfLaeuft ? 'Erstelle PDF…' : 'PDF herunterladen'}
         </button>
       </div>
 
