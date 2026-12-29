@@ -116,41 +116,45 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
 
     // Roter Kopfbalken + Zunftzeile
     doc.setFillColor(...ROT);
-    doc.rect(x, y, K_W, 1.2, 'F');
+    doc.rect(x, y, K_W, 1.6 * mm, 'F');
     doc.setFont('Oswald-Bold', 'normal');
     doc.setFontSize(5.2);
     doc.setTextColor(...ROT);
-    doc.text('NARRENZUNFT FROMMERN', x + links, y + 3.4);
-    doc.setFontSize(9);
+    doc.text('NARRENZUNFT FROMMERN', x + links, y + 4.2);
+    doc.setFontSize(8);
     doc.setTextColor(...SCHWARZ);
-    doc.text(`Narrenfahrplan ${saison}`, x + links, y + 8.6);
+    doc.text(`Narrenfahrplan ${saison}`, x + links, y + 8.4);
     doc.setFont('Oswald', 'normal');
     doc.setFontSize(4.6);
     doc.setTextColor(...GRAU);
-    doc.text(label, x + K_W - links, y + 3.4, { align: 'right' });
+    doc.text(label, x + K_W - links, y + 4.2, { align: 'right' });
 
     // Schwarzer Tabellenkopf
-    const ytop = y + 10.4;
+    const ytop = y + 9.0;
     doc.setFillColor(...SCHWARZ);
-    doc.rect(x + links, ytop, K_W - 2 * links, 2.6, 'F');
+    doc.rect(x + links, ytop, K_W - 2 * links, 3.2, 'F');
     doc.setFont('Oswald-Bold', 'normal');
-    doc.setFontSize(4.4);
+    doc.setFontSize(4.6);
     doc.setTextColor(255, 255, 255);
     let xx = x + links + 0.4;
     ['Datum', 'Ort / NZ', 'Veranstaltung', 'Beg.', 'Abfahrt'].forEach((k, i) => {
-      doc.text(k, xx, ytop + 1.9);
+      doc.text(k, xx, ytop + 2.6);
       xx += cols[i];
     });
 
-    // Zeilen mit feinen Trennern
+    // Zeilen: dezente Zebra-Streifen plus feine Trenner
     const zh = 2.75;
-    let ycur = ytop + 2.6 + 2.3;
-    doc.setFont('Oswald', 'normal');
-    doc.setFontSize(4.8);
-    rows.forEach((e) => {
+    let ycur = ytop + 3.2 + 2.2;
+    rows.forEach((e, i) => {
+      if (i % 2 === 1) {
+        doc.setFillColor(243, 243, 243);
+        doc.rect(x + links, ycur - 2.0, K_W - 2 * links, zh, 'F');
+      }
+      doc.setFont('Oswald', 'normal');
+      doc.setFontSize(4.6);
       doc.setTextColor(...SCHWARZ);
       let xc = x + links + 0.4;
-      [datumKurz(e.datum), kurz(e.ort, 18), kurz(e.veranstaltung, 20), e.beginn || '', kurz(e.abfahrt, 16)]
+      [datumKurz(e.datum), kurz(e.ort, 22), kurz(e.veranstaltung, 22), e.beginn || '', kurz(e.abfahrt, 16)]
         .forEach((w, k) => {
           doc.text(w, xc, ycur);
           xc += cols[k];
@@ -192,7 +196,13 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
     doc.setFont('Oswald', 'normal');
     doc.setFontSize(6);
     doc.setTextColor(...GRAU);
-    doc.text('Ausschneiden und falten', W / 2, unten + 7, { align: 'center' });
+    const stand = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    doc.text(
+      `Ausschneiden und falten · Saison ${saison} · Stand ${stand} · narrenzunft-frommern.de`,
+      W / 2,
+      unten + 7,
+      { align: 'center' },
+    );
   });
 
   return doc;
