@@ -2,8 +2,9 @@ import TimeSelect from '../ui/TimeSelect';
 import DateSelect from '../ui/DateSelect';
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Briefcase, Plus, Trash2, Users, Clock, MapPin, CheckCircle, AlertCircle } from 'lucide-react';
+import { Briefcase, Plus, Trash2, Users, Clock, MapPin, CheckCircle, AlertCircle, Bell } from 'lucide-react';
 import { confirmDialog } from '@/components/ui/ConfirmProvider';
+import { toast } from 'sonner';
 
 const STATUS_COLORS = {
   'Offen': 'bg-yellow-500/20 text-yellow-400',
@@ -28,6 +29,8 @@ export default function ArbeitsdienstTab({ veranstaltung, isAdmin }) {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_DIENST);
   const [saving, setSaving] = useState(false);
+  const [pushLaeuft, setPushLaeuft] = useState(false);
+  const [pushErgebnis, setPushErgebnis] = useState(null);
 
   useEffect(() => {
     if (veranstaltung?.id) loadDienste();
@@ -87,6 +90,46 @@ export default function ArbeitsdienstTab({ veranstaltung, isAdmin }) {
     } catch (e) { console.error('Error:', e); }
   };
 
+  /** Push an alle bestätigt eingeteilten Helfer dieser Veranstaltung. */
+  const handleBenachrichtigen = async () => {
+    const bestaetigt = [...new Set(
+      zuweisungen
+        .filter(z => z.status === 'Bestätigt' && dienste.some(d => d.id === z.arbeitsdienst_id))
+        .map(z => z.mitglied_id)
+        .filter(Boolean)
+    )];
+    if (!bestaetigt.length) {
+      toast.info('Noch niemand bestätigt eingeteilt — es gibt niemanden zu benachrichtigen.');
+      return;
+    }
+    if (!(await confirmDialog({
+      title: 'Eingeteiligte benachrichtigen',
+      message: `${bestaetigt.length} bestätigt eingeteilte Person${bestaetigt.length === 1 ? '' : 'en'} per Push über Datum, Uhrzeit und Dienst informieren?`,
+      confirmLabel: 'Benachrichtigen',
+      danger: false,
+    }))) return;
+
+    setPushLaeuft(true);
+    setPushErgebnis(null);
+    try {
+      const res = await base44.functions.invoke('benachrichtigeArbeitsdienstSicher', {
+        veranstaltung_id: veranstaltung.id,
+      });
+      const d = res?.data || {};
+      if (d.error) {
+        toast.error(d.error);
+        return;
+      }
+      setPushErgebnis(d);
+      if (d.hinweis) toast.info(d.hinweis);
+      else toast.success(`${d.benachrichtigt || 0} von ${d.gesamt || bestaetigt.length} benachrichtigt`);
+    } catch (e) {
+      toast.error(`Push fehlgeschlagen: ${e?.response?.data?.error || e?.message || e}`);
+    } finally {
+      setPushLaeuft(false);
+    }
+  };
+
   if (loading) return (
     <div className="flex items-center justify-center py-12">
       <div className="w-6 h-6 border-[3px] border-border border-t-primary rounded-full animate-spin" />
@@ -107,6 +150,32 @@ export default function ArbeitsdienstTab({ veranstaltung, isAdmin }) {
           </button>
         )}
       </div>
+
+      {/* Push an die Eingeteilten (nur Verwaltung/Vorstand) */}
+      {isAdmin && dienste.length > 0 && (
+        <div className="mb-4 rounded-xl border border-border bg-card p-3">
+          <button
+            onClick={handleBenachrichtigen}
+            disabled={pushLaeuft}
+            className="w-full flex items-center justify-center gap-2 py-2.5 min-h-[44px] rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60"
+          >
+            <Bell size={15} /> {pushLaeuft ? 'Wird gesendet…' : 'Eingeteiligte benachrichtigen'}
+          </button>
+          {pushErgebnis && (
+            <div className="mt-2.5 text-xs space-y-1">
+              <p className="font-semibold text-foreground">
+                {pushErgebnis.benachrichtigt || 0} von {pushErgebnis.gesamt || 0} benachrichtigt
+              </p>
+              {pushErgebnis.ohne_app_zugang > 0 && (
+                <p className="text-muted-foreground">
+                  {pushErgebnis.ohne_app_zugang} ohne App-Zugang (nicht erreichbar)
+                  {pushErgebnis.ohne_app_namen?.length ? `: ${pushErgebnis.ohne_app_namen.join(', ')}` : ''}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Formular */}
       {showForm && (
