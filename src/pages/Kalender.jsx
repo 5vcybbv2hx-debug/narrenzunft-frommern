@@ -147,7 +147,9 @@ export default function Kalender({ nur = 'alle' }) {
         _quelle: 'ausfahrt',
         titel: a.titel,
         datum: a.datum,
-        startzeit: a.veranstaltungsbeginn || a.abfahrt_zeit || null,
+        // Auf der Terminkarte steht bei Ausfahrten die Abfahrt (Hin), nicht der
+        // Veranstaltungsbeginn (Wunsch Owner 29.12.).
+        startzeit: a.abfahrt_zeit || a.veranstaltungsbeginn || null,
         endzeit: a.rueckfahrt_zeit || null,
         ort: a.ort || null,
         terminart: a.typ === 'Umzug' ? 'Ausfahrt-Umzug' : 'Ausfahrt-Veranstaltung',

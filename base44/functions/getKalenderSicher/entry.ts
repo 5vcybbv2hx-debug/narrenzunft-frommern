@@ -47,7 +47,8 @@ Deno.serve(async (req) => {
       _quelle: 'ausfahrt',
       titel: a.titel,
       datum: a.datum,
-      startzeit: a.veranstaltungsbeginn || a.abfahrt_zeit || null,
+      // Bei Ausfahrten zeigt die Karte die Abfahrt (Hin), nicht den Veranstaltungsbeginn
+      startzeit: a.abfahrt_zeit || a.veranstaltungsbeginn || null,
       endzeit: a.rueckfahrt_zeit || null,
       ort: a.ort || null,
       terminart: a.typ === 'Umzug' ? 'Ausfahrt-Umzug' : 'Ausfahrt-Veranstaltung',
