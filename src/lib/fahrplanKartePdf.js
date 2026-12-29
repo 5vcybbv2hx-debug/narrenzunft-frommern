@@ -55,12 +55,14 @@ export async function ladeFahrplanZeilen() {
   const zeilen = [];
   for (const a of ausfahrten || []) {
     if (!a?.datum || !imFenster(a.datum)) continue;
+    const hin = a.abfahrt_zeit || '';
+    const rueck = a.rueckfahrt_zeit || '';
     zeilen.push({
       datum: a.datum,
-      ort: a.fahrziel || a.abfahrt_ort || a.titel || '',
-      veranstaltung: a.titel || a.typ || '',
+      ort: a.fahrziel || a.ort || a.titel || '',
+      veranstaltung: a.typ === 'Umzug' ? 'Umzug' : (a.sparte_auftritt || 'Brauchtumsabend'),
       beginn: a.veranstaltungsbeginn || '',
-      abfahrt: a.abfahrt_zeit || '',
+      abfahrt: hin && rueck ? `${hin}/${rueck}` : hin,
     });
   }
   for (const v of veranstaltungen || []) {
@@ -68,12 +70,12 @@ export async function ladeFahrplanZeilen() {
     // Bei Veranstaltungen ist "ort" oft die Straße (Beethovenstraße) – auf der
     // Taschenkarte steht dann Balingen, sonst der reine Ort.
     const ortV = v.ort
-      ? (/straße|str\./i.test(v.ort) ? 'Balingen' : v.ort)
+      ? (/straße|str\./i.test(v.ort) ? 'Frommern' : v.ort)
       : 'Frommern';
     zeilen.push({
       datum: v.datum,
-      ort: ortV,
-      veranstaltung: v.titel || '',
+      ort: v.titel || '',
+      veranstaltung: ortV,
       beginn: v.beginn_zeit || v.uhrzeit || '',
       abfahrt: '',
     });
@@ -91,13 +93,13 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
 
   const W = 210;
   const H = 297;
-  const proKarte = Math.max(1, Math.ceil(zeilen.length / 2));
+  const proKarte = 14;
   const seiten = [
     { rows: zeilen.slice(0, proKarte), label: 'Vorderseite' },
     { rows: zeilen.slice(proKarte), label: 'Rückseite' },
   ];
 
-  const cols = [8.6, 28.0, 27.0, 8.4, 9.6];
+  const cols = [9.0, 27.0, 25.0, 8.0, 12.0];
 
   const karte = (x, y, rows, label) => {
     doc.setDrawColor(204, 204, 204);
@@ -141,7 +143,7 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
       doc.setFontSize(4.6);
       doc.setTextColor(...SCHWARZ);
       let xc = x + 2 * mm;
-      [datumKurz(e.datum), kurz(e.ort, 18), kurz(e.veranstaltung, 20), e.beginn || '', e.abfahrt || '']
+      [datumKurz(e.datum), kurz(e.ort, 17), kurz(e.veranstaltung, 17), e.beginn || '', e.abfahrt || '']
         .forEach((w, k) => {
           doc.text(w, xc, ycur);
           xc += cols[k] * mm;
