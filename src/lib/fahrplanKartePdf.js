@@ -60,7 +60,10 @@ export async function ladeFahrplanZeilen() {
       ort: a.fahrziel || a.abfahrt_ort || a.titel || '',
       veranstaltung: a.titel || a.typ || '',
       beginn: a.veranstaltungsbeginn || '',
-      abfahrt: a.abfahrt_zeit || '',
+      // Abfahrt als Hin/Rück, z. B. 18:30/00:30
+      abfahrt: a.abfahrt_zeit && a.rueckfahrt_zeit
+        ? `${a.abfahrt_zeit}/${a.rueckfahrt_zeit}`
+        : (a.abfahrt_zeit || a.rueckfahrt_zeit || ''),
     });
   }
   for (const v of veranstaltungen || []) {
@@ -91,13 +94,15 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
 
   const W = 210;
   const H = 297;
-  const proKarte = Math.max(1, Math.ceil(zeilen.length / 2));
+  // Feste 14 Termine pro Karte – wie in der Excel-Vorlage.
+  const PRO_KARTE = 14;
   const seiten = [
-    { rows: zeilen.slice(0, proKarte), label: 'Vorderseite' },
-    { rows: zeilen.slice(proKarte), label: 'Rückseite' },
+    { rows: zeilen.slice(0, PRO_KARTE), label: 'Vorderseite' },
+    { rows: zeilen.slice(PRO_KARTE, PRO_KARTE * 2), label: 'Rückseite' },
   ];
 
-  const cols = [8.6, 28.0, 27.0, 8.4, 9.6];
+  // Abfahrt braucht Platz für Hin/Rück (18:30/00:30).
+  const cols = [8.6, 24.0, 24.0, 8.4, 16.6];
 
   const karte = (x, y, rows, label) => {
     doc.setDrawColor(204, 204, 204);
@@ -141,7 +146,7 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
       doc.setFontSize(4.6);
       doc.setTextColor(...SCHWARZ);
       let xc = x + 2 * mm;
-      [datumKurz(e.datum), kurz(e.ort, 18), kurz(e.veranstaltung, 20), e.beginn || '', e.abfahrt || '']
+      [datumKurz(e.datum), kurz(e.ort, 18), kurz(e.veranstaltung, 20), e.beginn || '', kurz(e.abfahrt, 16)]
         .forEach((w, k) => {
           doc.text(w, xc, ycur);
           xc += cols[k] * mm;
