@@ -33,8 +33,20 @@ async function ladeSchrift(doc, url, name) {
   doc.addFont(`${name}.ttf`, name, 'normal');
 }
 
+/** Saisonfenster: 1. Juli bis 30. Juni des Folgejahres (Fasnet läuft über den Jahreswechsel). */
+export function saisonFenster(jetzt = new Date()) {
+  const jahr = jetzt.getFullYear();
+  const saison = jetzt.getMonth() >= 6 ? jahr + 1 : jahr;
+  return { saison, von: `${saison - 1}-07-01`, bis: `${saison}-06-30` };
+}
+
 /** Termine aus der App: Ausfahrten plus Veranstaltungen, nach Datum sortiert. */
 export async function ladeFahrplanZeilen() {
+  const { von, bis } = saisonFenster();
+  const imFenster = (datum) => {
+    const d = String(datum || '').slice(0, 10);
+    return d >= von && d <= bis;
+  };
   const [ausfahrten, veranstaltungen] = await Promise.all([
     base44.entities.Ausfahrt.list('datum', 200).catch(() => []),
     base44.entities.Veranstaltung.list('datum', 200).catch(() => []),
@@ -42,7 +54,7 @@ export async function ladeFahrplanZeilen() {
 
   const zeilen = [];
   for (const a of ausfahrten || []) {
-    if (!a?.datum) continue;
+    if (!a?.datum || !imFenster(a.datum)) continue;
     zeilen.push({
       datum: a.datum,
       ort: a.fahrziel || a.abfahrt_ort || a.titel || '',
@@ -52,7 +64,7 @@ export async function ladeFahrplanZeilen() {
     });
   }
   for (const v of veranstaltungen || []) {
-    if (!v?.datum) continue;
+    if (!v?.datum || !imFenster(v.datum)) continue;
     zeilen.push({
       datum: v.datum,
       ort: v.ort || 'Frommern',
