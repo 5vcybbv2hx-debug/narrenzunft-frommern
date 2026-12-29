@@ -65,9 +65,14 @@ export async function ladeFahrplanZeilen() {
   }
   for (const v of veranstaltungen || []) {
     if (!v?.datum || !imFenster(v.datum)) continue;
+    // Bei Veranstaltungen ist "ort" oft die Straße (Beethovenstraße) – auf der
+    // Taschenkarte steht dann Balingen, sonst der reine Ort.
+    const ortV = v.ort
+      ? (/straße|str\./i.test(v.ort) ? 'Balingen' : v.ort)
+      : 'Frommern';
     zeilen.push({
       datum: v.datum,
-      ort: v.ort || 'Frommern',
+      ort: ortV,
       veranstaltung: v.titel || '',
       beginn: v.beginn_zeit || v.uhrzeit || '',
       abfahrt: '',
@@ -99,20 +104,21 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
     doc.setLineWidth(0.07);
     doc.rect(x, y, K_W, K_H);
 
+    // jsPDF zählt von OBEN links: alle y-Werte wachsen nach unten.
     doc.setFillColor(...ROT);
-    doc.rect(x, y + K_H - 4.2 * mm, K_W, 1.2 * mm, 'F');
+    doc.rect(x, y, K_W, 1.2 * mm, 'F');
     doc.setFont('Oswald-Bold', 'normal');
     doc.setFontSize(5.2);
     doc.setTextColor(...ROT);
-    doc.text('NARRENZUNFT FROMMERN', x + 2 * mm, y + K_H - 3.0 * mm);
+    doc.text('NARRENZUNFT FROMMERN', x + 2 * mm, y + 3.0 * mm);
     doc.setFontSize(8);
     doc.setTextColor(...SCHWARZ);
-    doc.text(`Narrenfahrplan ${saison}`, x + 2 * mm, y + K_H - 8.2 * mm);
+    doc.text(`Narrenfahrplan ${saison}`, x + 2 * mm, y + 8.2 * mm);
     doc.setFontSize(4.6);
     doc.setTextColor(...GRAU);
-    doc.text(label, x + K_W - 2 * mm, y + K_H - 3.0 * mm, { align: 'right' });
+    doc.text(label, x + K_W - 2 * mm, y + 3.0 * mm, { align: 'right' });
 
-    const ytop = y + K_H - 11.0 * mm;
+    const ytop = y + 11.0 * mm;
     doc.setFontSize(4.6);
     doc.setTextColor(...SCHWARZ);
     let xx = x + 2 * mm;
@@ -122,50 +128,51 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
     });
     doc.setDrawColor(...SCHWARZ);
     doc.setLineWidth(0.18);
-    doc.line(x + 2 * mm, ytop - 1.1 * mm, x + K_W - 2 * mm, ytop - 1.1 * mm);
+    doc.line(x + 2 * mm, ytop + 1.1 * mm, x + K_W - 2 * mm, ytop + 1.1 * mm);
 
     const zh = 2.95 * mm;
-    let ycur = ytop - 3.6 * mm;
+    let ycur = ytop + 3.6 * mm;
     rows.forEach((e, i) => {
       if (i % 2 === 1) {
         doc.setFillColor(243, 243, 243);
-        doc.rect(x + 2 * mm, ycur - 0.9 * mm, K_W - 4 * mm, zh, 'F');
+        doc.rect(x + 2 * mm, ycur - 2.1 * mm, K_W - 4 * mm, zh, 'F');
       }
       doc.setFont('Oswald', 'normal');
       doc.setFontSize(4.6);
       doc.setTextColor(...SCHWARZ);
       let xc = x + 2 * mm;
-      [datumKurz(e.datum), kurz(e.ort), kurz(e.veranstaltung), e.beginn || '', e.abfahrt || '']
+      [datumKurz(e.datum), kurz(e.ort, 18), kurz(e.veranstaltung, 20), e.beginn || '', e.abfahrt || '']
         .forEach((w, k) => {
-          doc.text(kurz(w, 40), xc, ycur, { maxWidth: (cols[k] - 0.8) * mm });
+          doc.text(w, xc, ycur);
           xc += cols[k] * mm;
         });
-      ycur -= zh;
+      ycur += zh;
     });
   };
 
   seiten.forEach(({ rows, label }, si) => {
     if (si) doc.addPage();
     const startX = (W - 2 * K_W) / 2;
-    const startY = H - 20 * mm - K_H;
+    // startY ist die Oberkante der obersten Karte.
+    const startY = 20 * mm;
     for (let r = 0; r < 4; r += 1) {
       for (let c = 0; c < 2; c += 1) {
-        karte(startX + c * K_W, startY - r * K_H, rows, label);
+        karte(startX + c * K_W, startY + r * K_H, rows, label);
       }
     }
     // Schnittlinien komplett über das Blatt
     doc.setDrawColor(140, 140, 140);
     doc.setLineWidth(0.09);
     if (doc.setLineDashPattern) doc.setLineDashPattern([1.2, 1.2], 0);
-    const oben = startY + K_H;
-    const unten = startY - 3 * K_H;
+    const oben = startY;
+    const unten = startY + 4 * K_H;
     doc.line(0, oben, W, oben);
     doc.line(0, unten, W, unten);
     doc.line(startX, 0, startX, H);
     doc.line(startX + K_W, 0, startX + K_W, H);
     doc.line(startX + 2 * K_W, 0, startX + 2 * K_W, H);
     for (let r = 1; r < 4; r += 1) {
-      const yl = startY - r * K_H;
+      const yl = startY + r * K_H;
       doc.line(0, yl, W, yl);
     }
     if (doc.setLineDashPattern) doc.setLineDashPattern([], 0);
@@ -173,7 +180,7 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
     doc.setFont('Oswald', 'normal');
     doc.setFontSize(6);
     doc.setTextColor(...GRAU);
-    doc.text('4 Schnitte: einmal senkrecht, dreimal waagerecht · narrenzunft-frommern.de', W / 2, unten - 6 * mm, { align: 'center' });
+    doc.text('4 Schnitte: einmal senkrecht, dreimal waagerecht · narrenzunft-frommern.de', W / 2, unten + 6 * mm, { align: 'center' });
   });
 
   return doc;
