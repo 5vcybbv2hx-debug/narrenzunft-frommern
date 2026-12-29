@@ -96,6 +96,8 @@ export default function Kalender({ nur = 'alle' }) {
   const [zeigeVergangene, setZeigeVergangene] = useState(false);
   const [listLimit, setListLimit] = useState(30);
   const [ausfahrten, setAusfahrten] = useState([]);
+  // Ist der Nutzer Busverantwortlicher mindestens einer Ausfahrt?
+  const [busVerantwortlich, setBusVerantwortlich] = useState(false);
   const [ausfahrtAnmeldungen, setAusfahrtAnmeldungen] = useState([]);
   const [qrTermin, setQrTermin] = useState(null);
   const [submittingAusfahrtId, setSubmittingAusfahrtId] = useState(null);
@@ -169,6 +171,10 @@ export default function Kalender({ nur = 'alle' }) {
 
       const myM = myMArr[0] || null;
       setMyMitglied(myM);
+      // Busverantwortlich in irgendeiner Ausfahrt? Gleiche Bedingung wie der Aufsichtslisten-Link.
+      setBusVerantwortlich(!!myM && (ausfahrtData || []).some(a =>
+        (a.bus_verantwortliche || []).map(String).includes(String(myM.id))
+      ));
       setAnmeldungen([]);
       setMeineTeilnahmen([]);
       setFamilienMitglieder([]);
@@ -710,6 +716,16 @@ export default function Kalender({ nur = 'alle' }) {
           )}
         </div>
       </div>
+
+      {/* Fahrplan drucken: Einstieg zur Taschenkarte (Verwaltung und Busverantwortliche) */}
+      {quelle === 'ausfahrt' && (admin || busVerantwortlich) && (
+        <Link
+          to="/fahrplan-druck"
+          className="inline-flex items-center gap-2 mb-3 px-3 py-2.5 min-h-[44px] rounded-lg bg-secondary border border-border text-foreground text-sm font-semibold hover:border-primary/40 transition-colors"
+        >
+          <Printer size={16} className="text-primary" /> Fahrplan drucken
+        </Link>
+      )}
 
       {/* Aktive Filter als kompakte, abwaehlbare Chips */}
       {hatAktiveFilter && (
