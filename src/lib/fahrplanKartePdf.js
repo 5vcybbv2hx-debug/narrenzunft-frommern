@@ -24,13 +24,6 @@ const kurz = (t, max = 26) => {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 };
 
-/** Laufende Saison: 1. Juli bis 30. Juni des Folgejahres. */
-export function saisonBereich(heute = new Date()) {
-  const jahr = heute.getFullYear();
-  const start = heute.getMonth() >= 6 ? jahr : jahr - 1;
-  return { von: `${start}-07-01`, bis: `${start + 1}-06-30` };
-}
-
 async function ladeSchrift(doc, url, name) {
   const buf = await fetch(url).then((r) => r.arrayBuffer());
   let bin = '';
@@ -40,18 +33,28 @@ async function ladeSchrift(doc, url, name) {
   doc.addFont(`${name}.ttf`, name, 'normal');
 }
 
+/** Saisonfenster: 1. Juli bis 30. Juni des Folgejahres (Fasnet läuft über den Jahreswechsel). */
+export function saisonFenster(jetzt = new Date()) {
+  const jahr = jetzt.getFullYear();
+  const saison = jetzt.getMonth() >= 6 ? jahr + 1 : jahr;
+  return { saison, von: `${saison - 1}-07-01`, bis: `${saison}-06-30` };
+}
+
 /** Termine aus der App: Ausfahrten plus Veranstaltungen, nach Datum sortiert. */
 export async function ladeFahrplanZeilen() {
-  // Absteigend laden, damit bei vielen alten Einträgen die laufende Saison
-  // sicher im Fenster liegt; sortiert wird danach aufsteigend.
+  const { von, bis } = saisonFenster();
+  const imFenster = (datum) => {
+    const d = String(datum || '').slice(0, 10);
+    return d >= von && d <= bis;
+  };
   const [ausfahrten, veranstaltungen] = await Promise.all([
-    base44.entities.Ausfahrt.list('-datum', 200).catch(() => []),
-    base44.entities.Veranstaltung.list('-datum', 200).catch(() => []),
+    base44.entities.Ausfahrt.list('datum', 200).catch(() => []),
+    base44.entities.Veranstaltung.list('datum', 200).catch(() => []),
   ]);
 
   const zeilen = [];
   for (const a of ausfahrten || []) {
-    if (!a?.datum) continue;
+    if (!a?.datum || !imFenster(a.datum)) continue;
     zeilen.push({
       datum: a.datum,
       ort: a.fahrziel || a.abfahrt_ort || a.titel || '',
@@ -61,7 +64,7 @@ export async function ladeFahrplanZeilen() {
     });
   }
   for (const v of veranstaltungen || []) {
-    if (!v?.datum) continue;
+    if (!v?.datum || !imFenster(v.datum)) continue;
     zeilen.push({
       datum: v.datum,
       ort: v.ort || 'Frommern',
@@ -71,15 +74,8 @@ export async function ladeFahrplanZeilen() {
     });
   }
 
-  // Nur die laufende Saison (1. Juli bis 30. Juni): keine vergangenen Termine
-  // und nichts aus der Vorsaison auf der Taschenkarte.
-  const { von, bis } = saisonBereich();
-  return zeilen
-    .filter((z) => {
-      const d = String(z.datum).slice(0, 10);
-      return d >= von && d <= bis;
-    })
-    .sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
+  zeilen.sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
+  return zeilen;
 }
 
 export async function erzeugeFahrplanKarte({ zeilen, saison }) {
