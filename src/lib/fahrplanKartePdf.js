@@ -10,7 +10,7 @@ import { base44 } from '@/api/base44Client';
 const ROT = [234, 37, 37];
 const SCHWARZ = [8, 8, 8];
 const GRAU = [115, 115, 115];
-const mm = 2.8346;
+const mm = 1; // jsPDF arbeitet hier in Millimetern (unit: "mm")
 const K_W = 85.6 * mm;
 const K_H = 54.0 * mm;
 
@@ -60,7 +60,7 @@ export async function ladeFahrplanZeilen() {
     zeilen.push({
       datum: a.datum,
       ort: a.fahrziel || a.ort || a.titel || '',
-      veranstaltung: a.typ === 'Umzug' ? 'Umzug' : (a.sparte_auftritt || 'Brauchtumsabend'),
+      veranstaltung: a.typ === 'Umzug' ? 'Umzug' : 'Brauchtumsabend',
       beginn: a.veranstaltungsbeginn || '',
       // Abfahrt als Hin/Rück, z. B. 18:30/00:30
       abfahrt: hin && rueck ? `${hin}/${rueck}` : (hin || rueck),
@@ -102,7 +102,7 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
   ];
 
   // Abfahrt braucht Platz für Hin/Rück (18:30/00:30).
-  const cols = [8.6, 24.0, 24.0, 8.4, 16.6];
+  const cols = [9.0, 27.0, 25.0, 8.0, 12.0];
 
   const karte = (x, y, rows, label) => {
     doc.setDrawColor(204, 204, 204);
@@ -111,46 +111,51 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
 
     // jsPDF zählt von OBEN links: alle y-Werte wachsen nach unten.
     doc.setFillColor(...ROT);
-    doc.rect(x, y, K_W, 1.2 * mm, 'F');
+    doc.rect(x, y, K_W, 1.6 * mm, 'F');
     doc.setFont('Oswald-Bold', 'normal');
     doc.setFontSize(5.2);
     doc.setTextColor(...ROT);
-    doc.text('NARRENZUNFT FROMMERN', x + 2 * mm, y + 3.0 * mm);
+    doc.text('NARRENZUNFT FROMMERN', x + 2 * mm, y + 4.2 * mm);
     doc.setFontSize(8);
     doc.setTextColor(...SCHWARZ);
-    doc.text(`Narrenfahrplan ${saison}`, x + 2 * mm, y + 8.2 * mm);
+    doc.text(`Narrenfahrplan ${saison}`, x + 2 * mm, y + 8.6 * mm);
     doc.setFontSize(4.6);
     doc.setTextColor(...GRAU);
-    doc.text(label, x + K_W - 2 * mm, y + 3.0 * mm, { align: 'right' });
+    doc.text(label, x + K_W - 2 * mm, y + 4.2 * mm, { align: 'right' });
 
     const ytop = y + 11.0 * mm;
+    doc.setFillColor(...SCHWARZ);
+    doc.rect(x + 2 * mm, ytop - 2.4 * mm, K_W - 4 * mm, 3.4 * mm, 'F');
+    doc.setFont('Oswald-Bold', 'normal');
     doc.setFontSize(4.6);
-    doc.setTextColor(...SCHWARZ);
+    doc.setTextColor(255, 255, 255);
     let xx = x + 2 * mm;
     ['Datum', 'Ort / NZ', 'Veranstaltung', 'Beg.', 'Abfahrt'].forEach((k, i) => {
       doc.text(k, xx, ytop);
       xx += cols[i] * mm;
     });
-    doc.setDrawColor(...SCHWARZ);
-    doc.setLineWidth(0.18);
-    doc.line(x + 2 * mm, ytop + 1.1 * mm, x + K_W - 2 * mm, ytop + 1.1 * mm);
+    doc.setTextColor(...SCHWARZ);
+    doc.setFont('Oswald', 'normal');
 
-    const zh = 2.95 * mm;
-    let ycur = ytop + 3.6 * mm;
+    const zh = 2.75 * mm;
+    let ycur = ytop + 3.2 * mm;
     rows.forEach((e, i) => {
       if (i % 2 === 1) {
         doc.setFillColor(243, 243, 243);
-        doc.rect(x + 2 * mm, ycur - 2.1 * mm, K_W - 4 * mm, zh, 'F');
+        doc.rect(x + 2 * mm, ycur - 2.0 * mm, K_W - 4 * mm, zh, 'F');
       }
       doc.setFont('Oswald', 'normal');
-      doc.setFontSize(4.6);
+      doc.setFontSize(4.4);
       doc.setTextColor(...SCHWARZ);
       let xc = x + 2 * mm;
-      [datumKurz(e.datum), kurz(e.ort, 18), kurz(e.veranstaltung, 20), e.beginn || '', kurz(e.abfahrt, 16)]
+      [datumKurz(e.datum), kurz(e.ort, 22), kurz(e.veranstaltung, 22), e.beginn || '', e.abfahrt || '']
         .forEach((w, k) => {
           doc.text(w, xc, ycur);
           xc += cols[k] * mm;
         });
+      doc.setDrawColor(210, 210, 210);
+      doc.setLineWidth(0.05);
+      doc.line(x + 2 * mm, ycur + 0.9 * mm, x + K_W - 2 * mm, ycur + 0.9 * mm);
       ycur += zh;
     });
   };
@@ -185,7 +190,9 @@ export async function erzeugeFahrplanKarte({ zeilen, saison }) {
     doc.setFont('Oswald', 'normal');
     doc.setFontSize(6);
     doc.setTextColor(...GRAU);
-    doc.text('4 Schnitte: einmal senkrecht, dreimal waagerecht · narrenzunft-frommern.de', W / 2, unten + 6 * mm, { align: 'center' });
+    doc.text('4 Schnitte: einmal senkrecht, dreimal waagerecht', W / 2, unten + 6 * mm, { align: 'center' });
+    const stand = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    doc.text(`Ausschneiden und falten · Saison ${saison} · Stand ${stand} · narrenzunft-frommern.de`, W / 2, H - 8 * mm, { align: 'center' });
   });
 
   return doc;
