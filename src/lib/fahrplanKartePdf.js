@@ -55,15 +55,15 @@ export async function ladeFahrplanZeilen() {
   const zeilen = [];
   for (const a of ausfahrten || []) {
     if (!a?.datum || !imFenster(a.datum)) continue;
+    const hin = a.abfahrt_zeit || '';
+    const rueck = a.rueckfahrt_zeit || '';
     zeilen.push({
       datum: a.datum,
-      ort: a.fahrziel || a.abfahrt_ort || a.titel || '',
-      veranstaltung: a.titel || a.typ || '',
+      ort: a.fahrziel || a.ort || a.titel || '',
+      veranstaltung: a.typ === 'Umzug' ? 'Umzug' : (a.sparte_auftritt || 'Brauchtumsabend'),
       beginn: a.veranstaltungsbeginn || '',
       // Abfahrt als Hin/Rück, z. B. 18:30/00:30
-      abfahrt: a.abfahrt_zeit && a.rueckfahrt_zeit
-        ? `${a.abfahrt_zeit}/${a.rueckfahrt_zeit}`
-        : (a.abfahrt_zeit || a.rueckfahrt_zeit || ''),
+      abfahrt: hin && rueck ? `${hin}/${rueck}` : (hin || rueck),
     });
   }
   for (const v of veranstaltungen || []) {
@@ -71,12 +71,12 @@ export async function ladeFahrplanZeilen() {
     // Bei Veranstaltungen ist "ort" oft die Straße (Beethovenstraße) – auf der
     // Taschenkarte steht dann Balingen, sonst der reine Ort.
     const ortV = v.ort
-      ? (/straße|str\./i.test(v.ort) ? 'Balingen' : v.ort)
+      ? (/straße|str\./i.test(v.ort) ? 'Frommern' : v.ort)
       : 'Frommern';
     zeilen.push({
       datum: v.datum,
-      ort: ortV,
-      veranstaltung: v.titel || '',
+      ort: v.titel || '',
+      veranstaltung: ortV,
       beginn: v.beginn_zeit || v.uhrzeit || '',
       abfahrt: '',
     });
