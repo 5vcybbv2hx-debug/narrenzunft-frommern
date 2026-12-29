@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, Download, Printer } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { kannAusfahrtCheckin } from '@/lib/roles';
-import { ladeFahrplanZeilen, ladeFahrplanKarteHerunter } from '@/lib/fahrplanKartePdf';
+import { ladeFahrplanZeilen, ladeFahrplanKarteHerunter, saisonBereich } from '@/lib/fahrplanKartePdf';
 
 /**
  * Narrenfahrplan zum Ausdrucken (Vorgabe Pierre 29.12.2026).
@@ -18,7 +18,9 @@ export default function FahrplanDruck() {
   const [laden, setLaden] = useState(true);
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState('');
-  const saison = new Date().getFullYear() + (new Date().getMonth() >= 6 ? 1 : 0);
+  const { von, bis } = saisonBereich();
+  const saison = bis.slice(0, 4);
+  const saisonText = `${von.slice(8, 10)}.${von.slice(5, 7)}.${von.slice(0, 4)} – ${bis.slice(8, 10)}.${bis.slice(5, 7)}.${bis.slice(0, 4)}`;
 
   useEffect(() => {
     let abbruch = false;
@@ -63,6 +65,7 @@ export default function FahrplanDruck() {
         <div className="rounded-lg border border-border bg-secondary/40 p-3 text-sm space-y-1">
           <p className="font-medium text-foreground">{laden ? 'Termine werden geladen…' : `${zeilen.length} Termine im Fahrplan ${saison}`}</p>
           <p className="text-xs text-muted-foreground">
+            Nur die laufende Saison ({saisonText}), damit keine vergangenen Termine auf der Karte landen.
             Ausfahrten und Veranstaltungen, sortiert nach Datum. Zwei Seiten PDF, je 14 Termine pro Karte.
           </p>
         </div>
