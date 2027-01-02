@@ -132,6 +132,14 @@ Deno.serve(async (req) => {
       return false;
     });
 
+    // Veranstaltungen (Häsabstauben, Hausball, Zunftball, Kinderfasnet ...) gehören
+    // genauso in den Feed wie die Ausfahrten – sie sind immer für alle sichtbar.
+    const alleVeranstaltungen = await base44.asServiceRole.entities.Veranstaltung.list('datum', 300);
+    const sichtbareVeranstaltungen = alleVeranstaltungen.filter(v => {
+      if (!v.datum || v.datum < vor30Tagen) return false;
+      return v.status !== 'Abgesagt';
+    });
+
     const alleAusfahrten = await base44.asServiceRole.entities.Ausfahrt.list('datum', 200);
     const sichtbareAusfahrten = alleAusfahrten.filter(a => {
       if (!a.datum || a.datum < vor30Tagen) return false;
@@ -148,6 +156,19 @@ Deno.serve(async (req) => {
         ort: t.ort || null,
         beschreibung: t.beschreibung || null,
         terminart: t.terminart || null,
+      })),
+      ...sichtbareVeranstaltungen.map(v => ({
+        id: `veranstaltung-${v.id}`,
+        titel: v.titel,
+        datum: v.datum,
+        startzeit: v.uhrzeit || v.beginn_zeit || null,
+        endzeit: null,
+        ort: v.ort || null,
+        beschreibung: v.beschreibung || v.hinweise || null,
+        terminart: v.typ === 'Umzug' ? 'Umzug'
+                 : v.typ === 'Abendveranstaltung' ? 'Abendveranstaltung'
+                 : v.typ === 'Arbeitsdienst' ? 'Arbeitsdienst'
+                 : 'Intern',
       })),
       ...sichtbareAusfahrten.map(a => {
         const details = [];
